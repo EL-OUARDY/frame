@@ -26,7 +26,7 @@
 ## How to use
 
 1. Select a frame and choose **Edit** to write Markdown. Choose **Preview** to view it.
-2. Use **increase / decrease** in the editor to resize text, **New frame** to add a frame, and the thumbnail’s **Delete** control to delete it.
+2. Use **increase / decrease** in **Edit** or **Preview** to resize text, **New frame** to add a frame, and the thumbnail’s **Delete** control to delete it.
 3. Open **Settings** to change the theme or import/export your workspace. Import replaces the current workspace after confirmation.
 
 **Shortcuts:** `Ctrl/⌘ + Enter` toggles edit/preview. `← / →` switches frames; `Ctrl + ←` jumps to the first frame and `Ctrl + →` to the last. Frame navigation works in preview when focus is outside the editor, preview content, settings, and dialogs.

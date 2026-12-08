@@ -200,11 +200,14 @@ export function FrameWorkspace() {
 
           <div className="stage-bottom-bar flex items-center justify-between">
             <span className="stage-caption">{mode === "edit" ? <><span className="markdown-badge">M↓</span>Markdown supported</> : hasContent || activeIndex > 0 ? "Preview" : "Your frame is ready when you are."}</span>
-            {mode === "edit" ? <div className="font-controls" role="group" aria-label="Text size">
-              <button aria-label="Decrease text size" title="Decrease text size" disabled={!active || active.fontSize <= MIN_FONT_SIZE} onClick={() => active && mutate((current) => updateSlide(current, active.id, { fontSize: active.fontSize - 2 }))}><Minus size={15} /></button>
-              <output aria-label="Font size">{active?.fontSize ?? 28}<span>px</span></output>
-              <button aria-label="Increase text size" title="Increase text size" disabled={!active || active.fontSize >= MAX_FONT_SIZE} onClick={() => active && mutate((current) => updateSlide(current, active.id, { fontSize: active.fontSize + 2 }))}><Plus size={15} /></button>
-            </div> : <span className="stage-counter">{number(activeIndex + 1)}<span> / </span>{number(count)}</span>}
+            <div className="flex shrink-0 items-center gap-4">
+              {mode === "preview" && <span className="stage-counter whitespace-nowrap">{number(activeIndex + 1)}<span> / </span>{number(count)}</span>}
+              <div className="font-controls" role="group" aria-label="Text size">
+                <button aria-label="Decrease text size" title="Decrease text size" disabled={!active || active.fontSize <= MIN_FONT_SIZE} onClick={() => active && mutate((current) => updateSlide(current, active.id, { fontSize: active.fontSize - 2 }))}><Minus size={15} /></button>
+                <output aria-label="Font size">{active?.fontSize ?? 28}<span>px</span></output>
+                <button aria-label="Increase text size" title="Increase text size" disabled={!active || active.fontSize >= MAX_FONT_SIZE} onClick={() => active && mutate((current) => updateSlide(current, active.id, { fontSize: active.fontSize + 2 }))}><Plus size={15} /></button>
+              </div>
+            </div>
           </div>
           <span className="canvas-corner corner-tl" /><span className="canvas-corner corner-tr" /><span className="canvas-corner corner-bl" /><span className="canvas-corner corner-br" />
         </section>
