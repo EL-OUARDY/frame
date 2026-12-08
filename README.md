@@ -18,7 +18,7 @@
 ## Features
 
 - Markdown editing and left-aligned previews, including tables, task lists, and code blocks
-- Live frame thumbnails, adjustable text sizes, and deletion with undo
+- Live frame thumbnails, drag-to-reorder, adjustable text sizes, and deletion with undo
 - Light, dark, and system themes
 - Automatic browser saving and JSON workspace import/export
 - Responsive layout and animations that respect reduced-motion preferences
@@ -27,7 +27,8 @@
 
 1. Select a frame and choose **Edit** to write Markdown. Choose **Preview** to view it.
 2. Use **increase / decrease** in **Edit** or **Preview** to resize text, **New frame** to add a frame, and the thumbnail’s **Delete** control to delete it.
-3. Open **Settings** to change the theme or import/export your workspace. Import replaces the current workspace after confirmation.
+3. Drag a frame to reorder it. On touch screens, drag its small handle; swipe elsewhere to scroll the strip. The order saves automatically. You can also focus a frame and press `Alt + ← / →` to move it.
+4. Open **Settings** to change the theme or import/export your workspace. Import replaces the current workspace after confirmation.
 
 **Shortcuts:** `Ctrl/⌘ + Enter` toggles edit/preview. `← / →` switches frames; `Ctrl + ←` jumps to the first frame and `Ctrl + →` to the last. Frame navigation works in preview when focus is outside the editor, preview content, settings, and dialogs.
 

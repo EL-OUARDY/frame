@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { Check, Eye, Minus, PenLine, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Check, Eye, GripVertical, Minus, PenLine, Plus, X } from "lucide-react";
 import { gsap } from "gsap";
 import { Markdown } from "./markdown";
 import { WorkspaceMenu } from "./workspace-menu";
+import { useFrameReorder } from "./use-frame-reorder";
 import {
-  addSlide, createDeck, initialSlideCount, MAX_FONT_SIZE, MIN_FONT_SIZE,
+  addSlide, createDeck, initialSlideCount, MAX_FONT_SIZE, MIN_FONT_SIZE, moveSlide,
   parseDeck, removeSlide, restoreDeletedSlide, selectSlide, STORAGE_KEY, updateSlide,
   type Deck, type Theme,
 } from "@/lib/deck";
@@ -24,6 +25,7 @@ export function FrameWorkspace() {
   const [deck, setDeck] = useState<Deck | null>(null);
   const [mode, setMode] = useState<Mode>("preview");
   const [saveError, setSaveError] = useState(false);
+  const [reorderMessage, setReorderMessage] = useState("");
   const [deleted, setDeleted] = useState<{ deck: Deck; label: string; replacementId?: string } | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -80,8 +82,8 @@ export function FrameWorkspace() {
 
   useEffect(() => {
     if (active && !active.content.trim()) setMode(activeIndex === 0 ? "preview" : "edit");
-    // Only a selection change chooses a mode; clearing text while editing must not.
-  }, [active?.id, activeIndex]);
+    // Only a selection change chooses a mode; editing or reordering must not.
+  }, [active?.id]);
 
   useEffect(() => {
     if (!deck || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -105,6 +107,26 @@ export function FrameWorkspace() {
     setDeck((current) => current ? operation(current) : current);
   }, []);
 
+  const reorderFrame = useCallback((id: string, toIndex: number) => {
+    mutate((current) => moveSlide(current, id, toIndex));
+    setReorderMessage(`Frame moved to position ${toIndex + 1}.`);
+  }, [mutate]);
+  const reorder = useFrameReorder(stripRef, reorderFrame, JSON.stringify(deck?.slides.map((slide) => slide.id) ?? []));
+  const reorderWithKeyboard = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
+    if (!deck || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const index = deck.slides.findIndex((slide) => slide.id === id);
+    const next = index + (event.key === "ArrowLeft" ? -1 : 1);
+    if (index >= 0 && next >= 0 && next < deck.slides.length) {
+      const trigger = event.currentTarget;
+      reorderFrame(id, next);
+      requestAnimationFrame(() => {
+        trigger.focus({ preventScroll: true });
+        trigger.closest(".slide-card")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+    }
+  };
+
   const selectFrame = useCallback((id: string) => {
     const index = deck?.slides.findIndex((slide) => slide.id === id) ?? -1;
     if (!deck || index < 0) return;
@@ -113,7 +135,7 @@ export function FrameWorkspace() {
   }, [deck, mutate]);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || (event.target as HTMLElement).closest("dialog, .workspace-settings")) return;
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
@@ -213,12 +235,15 @@ export function FrameWorkspace() {
         </section>
 
         <section className="filmstrip-region" aria-label="Your frames">
-          <div className="filmstrip-heading flex items-center justify-between"><h2>YOUR FRAMES <span>{number(count)}</span></h2><span className="filmstrip-hint">Select a frame to switch</span></div>
-          <div className="filmstrip" ref={stripRef}>
-            {(deck?.slides ?? []).map((slide, index) => <div className={`slide-card ${slide.id === active?.id ? "is-active" : ""}`} key={slide.id} data-slide-id={slide.id}>
+          <div className="filmstrip-heading flex items-center justify-between"><h2>YOUR FRAMES <span>{number(count)}</span></h2><span className="filmstrip-hint">Select to switch · Drag to reorder</span></div>
+          <p className="sr-only" id="frame-reorder-help">Drag a frame or its handle to reorder. You can also focus a frame and press Alt + Left or Right. Press Escape to cancel a drag.</p>
+          <div className="sr-only" role="status" aria-live="polite">{reorderMessage}</div>
+          <div className={`filmstrip${reorder.drag ? " is-reordering" : ""}`} ref={stripRef} onPointerMove={reorder.onPointerMove} onPointerUp={reorder.onPointerUp} onPointerCancel={reorder.onPointerCancel} onLostPointerCapture={reorder.onLostPointerCapture} onClickCapture={reorder.onClickCapture}>
+            {(deck?.slides ?? []).map((slide, index) => <div className={`slide-card ${slide.id === active?.id ? "is-active" : ""}${reorder.drag?.id === slide.id ? " is-dragging" : ""}${reorder.drag?.beforeId === slide.id ? " drop-before" : ""}${reorder.drag?.afterId === slide.id ? " drop-after" : ""}`} key={slide.id} data-slide-id={slide.id} style={reorder.drag?.id === slide.id ? { "--drag-offset": `${reorder.drag.offsetX}px` } as CSSProperties : undefined}>
               <div className="thumbnail-content" aria-hidden="true" inert>{slide.content.trim() ? <Markdown content={slide.content} thumbnail /> : <span className="thumbnail-empty"><Plus size={18} strokeWidth={1} /><span>Empty frame</span></span>}</div>
               <div className="card-footer" aria-hidden="true"><span>{number(index + 1)}</span><span className="active-indicator">{slide.id === active?.id ? "CURRENT" : ""}</span></div>
-              <button className="slide-select" onClick={() => selectFrame(slide.id)} aria-label={`Select frame ${index + 1}${slide.content.trim() ? `: ${slide.content.replace(/[#*_`>]/g, "").split("\n")[0].slice(0, 60)}` : ": Empty frame"}`} aria-current={slide.id === active?.id ? "true" : undefined} />
+              <button className="slide-select" onClick={() => selectFrame(slide.id)} onPointerDown={(event) => reorder.onPointerDown(event, slide.id)} onKeyDown={(event) => reorderWithKeyboard(event, slide.id)} aria-describedby="frame-reorder-help" aria-label={`Select frame ${index + 1}${slide.content.trim() ? `: ${slide.content.replace(/[#*_`>]/g, "").split("\n")[0].slice(0, 60)}` : ": Empty frame"}`} aria-current={slide.id === active?.id ? "true" : undefined} />
+              <button className="drag-frame" aria-label={`Move frame ${index + 1}`} aria-describedby="frame-reorder-help" title="Drag to reorder · Alt + ← / →" disabled={count < 2} onPointerDown={(event) => reorder.onPointerDown(event, slide.id, true)} onKeyDown={(event) => reorderWithKeyboard(event, slide.id)}><GripVertical size={15} /></button>
               <button className="delete-frame" aria-label={`Delete frame ${index + 1}`} title={`Delete frame ${index + 1}`} onClick={() => deleteFrame(slide.id, index)}><X size={12} /></button>
             </div>)}
             {!deck && Array.from({ length: 6 }, (_, index) => <div className="slide-card skeleton-card" key={index} />)}

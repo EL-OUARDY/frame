@@ -4,6 +4,7 @@ import {
   addSlide,
   createDeck,
   initialSlideCount,
+  moveSlide,
   parseDeck,
   removeSlide,
   restoreDeletedSlide,
@@ -87,6 +88,87 @@ test("adding a slide appends a fresh blank and selects it", () => {
   assert.equal(added.fontSize, 28);
   assert.ok(!original.slides.some((slide) => slide.id === added.id));
   assert.equal(deck.theme, "dark");
+});
+
+test("moving a slide uses the final index in either direction", () => {
+  const cases = [
+    { id: "first", toIndex: 2, order: ["second", "third", "first"] },
+    { id: "third", toIndex: 0, order: ["third", "first", "second"] },
+    { id: "first", toIndex: 1, order: ["second", "first", "third"] },
+    { id: "third", toIndex: 1, order: ["first", "third", "second"] },
+  ];
+  for (const { id, toIndex, order } of cases) {
+    const moved = moveSlide(fixture(), id, toIndex);
+    assert.deepEqual(moved.slides.map((slide) => slide.id), order);
+  }
+});
+
+test("moving a slide clamps integer destinations to the first or last position", () => {
+  const cases = [
+    { toIndex: -100, order: ["second", "first", "third"] },
+    { toIndex: 100, order: ["first", "third", "second"] },
+  ];
+  for (const { toIndex, order } of cases) {
+    const moved = moveSlide(fixture(), "second", toIndex);
+    assert.deepEqual(moved.slides.map((slide) => slide.id), order);
+  }
+});
+
+test("moving a slide ignores nonfinite and noninteger destinations", () => {
+  const original = fixture();
+  for (const toIndex of [NaN, Infinity, -Infinity, -0.5, 0.5, 1.5, 2.5]) {
+    assert.equal(moveSlide(original, "second", toIndex), original);
+  }
+});
+
+test("moving an unknown slide or keeping its current position is a no-op", () => {
+  const original = fixture();
+  assert.equal(moveSlide(original, "missing", 0), original);
+  assert.equal(moveSlide(original, "second", 1), original);
+  assert.equal(moveSlide(original, "first", -100), original);
+  assert.equal(moveSlide(original, "third", 100), original);
+  const only = singleSlideFixture();
+  assert.equal(moveSlide(only, "only", 10), only);
+});
+
+test("moving either an active or inactive slide preserves selection, theme, and slide objects", () => {
+  const original: Deck = { ...fixture(), theme: "light" };
+  for (const id of ["first", "second"]) {
+    const moved = moveSlide(original, id, 2);
+    assert.equal(moved.activeId, "second");
+    assert.equal(moved.theme, "light");
+    assert.equal(moved.version, 1);
+    for (const slide of original.slides) {
+      assert.equal(moved.slides.find((candidate) => candidate.id === slide.id), slide);
+    }
+  }
+});
+
+test("moving a slide leaves the original deck, array, and slide data unchanged", () => {
+  const original = fixture();
+  for (const slide of original.slides) Object.freeze(slide);
+  Object.freeze(original.slides);
+  Object.freeze(original);
+  const moved = moveSlide(original, "second", 0);
+
+  assert.notEqual(moved, original);
+  assert.notEqual(moved.slides, original.slides);
+  assert.deepEqual(original, fixture());
+  assert.deepEqual(moved.slides, [
+    { id: "second", content: "**Two**", fontSize: 32 },
+    { id: "first", content: "# One", fontSize: 28 },
+    { id: "third", content: "Three", fontSize: 40 },
+  ]);
+});
+
+test("reordered slides retain their order and selection through JSON persistence", () => {
+  const moved = moveSlide(fixture(), "third", 0);
+  const restored = parseDeck(JSON.parse(JSON.stringify(moved)));
+
+  assert.ok(restored);
+  assert.deepEqual(restored.slides.map((slide) => slide.id), ["third", "first", "second"]);
+  assert.equal(restored.activeId, "second");
+  assert.deepEqual(restored, moved);
 });
 
 test("deleting the active slide selects its next neighbor", () => {

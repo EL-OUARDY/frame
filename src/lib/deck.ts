@@ -44,6 +44,20 @@ export function addSlide(deck: Deck): Deck {
   return { ...deck, slides: [...deck.slides, slide], activeId: slide.id };
 }
 
+export function moveSlide(deck: Deck, id: string, toIndex: number): Deck {
+  if (!Number.isInteger(toIndex)) return deck;
+  const fromIndex = deck.slides.findIndex((slide) => slide.id === id);
+  if (fromIndex < 0) return deck;
+
+  const targetIndex = Math.max(0, Math.min(deck.slides.length - 1, toIndex));
+  if (fromIndex === targetIndex) return deck;
+
+  const slides = [...deck.slides];
+  const [slide] = slides.splice(fromIndex, 1);
+  slides.splice(targetIndex, 0, slide);
+  return { ...deck, slides };
+}
+
 export function removeSlide(deck: Deck, id: string): Deck {
   const index = deck.slides.findIndex((slide) => slide.id === id);
   if (index < 0) return deck;

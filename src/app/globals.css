@@ -175,7 +175,15 @@ button:disabled { cursor: default; opacity: .4; }
 .slide-card { position: relative; display: flex; flex-direction: column; background: var(--base); border: 1px solid var(--line); border-radius: 8px; transition: border-color .2s, background .2s, transform .2s; }
 .slide-card:hover { border-color: var(--surface-1); transform: translateY(-2px); }
 .slide-card.is-active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
-.slide-select { position: absolute; inset: 0; z-index: 1; padding: 0; width: 100%; height: 100%; border: 0; background: transparent; border-radius: inherit; }
+.slide-select { position: absolute; inset: 0; z-index: 1; padding: 0; width: 100%; height: 100%; border: 0; background: transparent; border-radius: inherit; cursor: grab; user-select: none; }
+.slide-card.is-dragging { z-index: 3; opacity: .75; transform: translateX(var(--drag-offset, 0px)) rotate(1deg); transition: none; }
+.slide-card.drop-before::before, .slide-card.drop-after::after { content: ""; position: absolute; z-index: 4; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.slide-card.drop-before::before { left: 0; }.slide-card.drop-after::after { right: 0; }
+.drag-frame { position: absolute; z-index: 2; bottom: 3px; left: calc(50% - 12px); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted); opacity: 0; cursor: grab; touch-action: none; }
+.slide-card:hover .drag-frame, .slide-card:focus-within .drag-frame { opacity: 1; }
+.drag-frame:hover:not(:disabled) { color: var(--accent); background: var(--mantle); }
+.filmstrip.is-reordering, .filmstrip.is-reordering .slide-select, .filmstrip.is-reordering .drag-frame { cursor: grabbing; user-select: none; }
+@media (hover: none) { .drag-frame { opacity: 1; } }
 .thumbnail-content { flex: 1; min-height: 0; width: 100%; overflow: hidden; padding: 13px 16px 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .thumbnail-empty { display: flex; align-items: center; flex-direction: column; gap: 7px; color: var(--overlay); font-size: 10px; }
 .slide-card.is-active .thumbnail-empty > svg { color: var(--accent); }
