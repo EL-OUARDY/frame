@@ -1,0 +1,50 @@
+<p align="center">
+  <img src="./src/app/icon.svg" alt="Frame logo" width="64" height="64" />
+</p>
+
+<h1 align="center">Frame</h1>
+
+<p align="center">A minimal Markdown workspace for slide-style notes and ideas.</p>
+
+![Frame app demo](./screenshot.png)
+
+## 🧰 Tech stack
+
+- ⚡ Next.js 16, React 19, and TypeScript
+- 🎨 Tailwind CSS 4, GSAP, and Lucide icons
+- 🛡️ React Markdown, Remark GFM, and Rehype for rendering, sanitization, and code highlighting
+- 🔤 JetBrainsMono Nerd Font and Catppuccin colors
+
+## ✨ Features
+
+- ✍️ Markdown editing and centered previews, including tables, task lists, and code blocks
+- 🖼️ Live frame thumbnails, adjustable text sizes, and deletion with undo
+- 🌗 Light, dark, and system themes
+- 💾 Automatic browser saving and JSON workspace import/export
+- 📱 Responsive layout and animations that respect reduced-motion preferences
+
+## 🚀 How to use
+
+1. 📝 Select a frame and choose **Edit** to write Markdown. Choose **Preview** to view it.
+2. 🔎 Use **+ / −** in the editor to resize text, **New frame** to add a frame, and the thumbnail’s **×** to delete it.
+3. ⚙️ Open the **settings icon** to change the theme or import/export your workspace. Import replaces the current workspace after confirmation.
+
+**Shortcuts:** `Ctrl/⌘ + Enter` toggles edit/preview. `← / →` switches frames in preview when you’re outside the editor and preview content.
+
+Workspaces stay in your browser and do not sync across devices. Export a JSON copy to back up or move your work.
+
+## 💻 Run locally
+
+```sh
+npm install
+npm run dev
+```
+
+🌐 Open [127.0.0.1:3000](http://127.0.0.1:3000).
+
+For production:
+
+```sh
+npm run build
+npm start
+```
