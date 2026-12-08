@@ -140,10 +140,12 @@ export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewCh
       </button>
       {open && <div className="workspace-menu" id={menuId} role="group" aria-label="Workspace options">
         <p className="workspace-menu-label">WORKSPACE</p>
-        <button className="workspace-menu-action" onClick={() => { closeMenu(); fileInputRef.current?.click(); }} disabled={!deck || reading} aria-label="Import workspace">
-          <Download size={16} /><span>Import workspace</span>
-        </button>
-        <button className="workspace-menu-action" onClick={() => { closeMenu(); exportWorkspace(); }} disabled={!deck} aria-label="Export workspace"><Upload size={16} /><span>Export workspace</span></button>
+        <div className="workspace-transfer-actions">
+          <button className="workspace-menu-action" onClick={() => { closeMenu(); fileInputRef.current?.click(); }} disabled={!deck || reading} aria-label="Import workspace">
+            <Download size={16} /><span>Import</span>
+          </button>
+          <button className="workspace-menu-action" onClick={() => { closeMenu(); exportWorkspace(); }} disabled={!deck} aria-label="Export workspace"><Upload size={16} /><span>Export</span></button>
+        </div>
         <div className="workspace-menu-appearance">
           <p className="workspace-menu-label">VIEW</p>
           <button className="workspace-menu-action workspace-menu-toggle" role="switch" aria-label="Center preview content" aria-checked={deck?.centerPreview ?? false} disabled={!deck} onClick={() => onCenterPreviewChange(!deck?.centerPreview)}>

@@ -80,6 +80,8 @@ button:disabled { cursor: default; opacity: .4; }
 .workspace-menu-action > svg { flex-shrink: 0; color: var(--muted); }
 .workspace-menu-action:hover:not(:disabled) { background: var(--mantle); color: var(--text); }
 .workspace-menu-action:hover:not(:disabled) > svg { color: var(--accent); }
+.workspace-transfer-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.workspace-transfer-actions .workspace-menu-action { justify-content: center; gap: 8px; }
 .workspace-menu-appearance { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .workspace-font-size { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 5px 9px; }
 .workspace-font-size > span { color: var(--muted); font-size: 10px; }
