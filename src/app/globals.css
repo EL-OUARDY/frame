@@ -36,6 +36,26 @@ button:disabled { cursor: default; opacity: .4; }
 ::-webkit-scrollbar-thumb { background: var(--surface-1); border-radius: 8px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--overlay); }
 
+.workspace-shell { min-height: 100dvh; }
+.workspace-shell[data-loading-phase="loading"] { height: 100dvh; overflow: hidden; }
+.workspace-shell[data-loading-phase="loading"] .workspace-content { visibility: hidden; opacity: 0; }
+.workspace-shell[data-loading-phase="revealing"] .workspace-content { animation: workspace-reveal .24s cubic-bezier(.2, .7, .2, 1); }
+.workspace-loader { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; background: var(--mantle); opacity: 1; }
+.loader-mark { position: relative; display: grid; place-items: center; width: 88px; height: 88px; color: var(--accent); animation: loader-mark 2s ease-in-out infinite; }
+.loader-mark::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: var(--accent); opacity: .08; filter: blur(22px); }
+.loader-mark .loader-logo { width: 72px; height: 72px; overflow: visible; }
+.loader-corner { stroke-dasharray: 1; animation: loader-corner 1.6s ease-in-out infinite both; }
+.loader-corner:nth-of-type(2) { animation-delay: .08s; }
+.loader-corner:nth-of-type(3) { animation-delay: .16s; }
+.loader-corner:nth-of-type(4) { animation-delay: .24s; }
+.loader-core { transform-box: fill-box; transform-origin: center; animation: loader-core 1.6s ease-in-out infinite; }
+.workspace-shell[data-loading-phase="revealing"] .workspace-loader { opacity: 0; pointer-events: none; animation: loader-dismiss .2s ease; }
+.workspace-shell[data-loading-phase="revealing"] .loader-mark, .workspace-shell[data-loading-phase="revealing"] .loader-corner, .workspace-shell[data-loading-phase="revealing"] .loader-core { animation-play-state: paused; }
+@keyframes loader-mark { 0%, 100% { transform: rotate(-6deg) scale(.96); } 50% { transform: rotate(6deg) scale(1.03); } }
+@keyframes loader-corner { 0%, 100% { stroke-dashoffset: 1; opacity: .3; } 30%, 70% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes loader-core { 0%, 100% { transform: scale(.75); opacity: .55; } 40%, 65% { transform: scale(1); opacity: 1; } }
+@keyframes loader-dismiss { from { opacity: 1; } to { opacity: 0; } }
+@keyframes workspace-reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .workspace { height: 100dvh; min-height: 540px; max-width: 2400px; margin: 0 auto; padding: 0 32px; display: flex; flex-direction: column; }
 .app-header { height: 88px; flex-shrink: 0; gap: 20px; }
 .brand-group { gap: 22px; min-width: 0; }
@@ -223,4 +243,4 @@ button:disabled { cursor: default; opacity: .4; }
   .stage-bottom-bar { padding: 0 17px 8px; height: 46px; }.stage-caption { font-size: 8px; }.stage-counter { font-size: 9px; }.filmstrip-hint { display: none; }.filmstrip-heading { margin-bottom: 11px; }.filmstrip-heading h2 { font-size: 9px; }.slide-card, .add-frame { width: 146px; flex-basis: 146px; height: 104px; }.filmstrip { gap: 12px; }.add-frame { font-size: 9px; }.app-footer { height: 43px; font-size: 8px; }.keyboard-hint { display: none; }.delete-frame { opacity: 1; }.editor-wrap { padding: 23px 22px 8px; }.markdown-editor { letter-spacing: -.8px; }.preview-scroll { padding: 24px 20px; }.markdown-body h1 { font-size: 1.6em; }.font-controls { gap: 2px; }.font-controls output { font-size: 10px; }
 }
 @media (max-height: 680px) and (max-width: 700px) { .empty-symbol { display: none; }.empty-canvas { padding: 12px; }.empty-description { margin: 12px 0 16px; }.empty-eyebrow { margin-bottom: 12px; }.empty-canvas h1 { font-size: 25px; }.workspace-main { gap: 15px; }.slide-card, .add-frame { height: 92px; }.stage-caption { max-width: 195px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }.loader-mark, .loader-corner, .loader-core, .workspace-shell[data-loading-phase="revealing"] .workspace-content, .workspace-shell[data-loading-phase="revealing"] .workspace-loader { animation: none !important; } }

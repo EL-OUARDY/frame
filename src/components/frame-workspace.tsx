@@ -7,6 +7,7 @@ import { Markdown } from "./markdown";
 import { WorkspaceMenu } from "./workspace-menu";
 import { useFrameReorder } from "./use-frame-reorder";
 import { useMarkdownFormatting } from "./use-markdown-formatting";
+import { useWorkspaceLoading } from "./use-workspace-loading";
 import {
   addSlide, createDeck, initialSlideCount, MAX_FONT_SIZE, MIN_FONT_SIZE, moveSlide,
   parseDeck, removeSlide, restoreDeletedSlide, selectSlide, STORAGE_KEY, updateSlide,
@@ -15,15 +16,16 @@ import {
 
 type Mode = "edit" | "preview";
 
-function FrameMark({ small = false }: { small?: boolean }) {
-  return <svg className={small ? "frame-mark small" : "frame-mark"} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-    <path d="M14 6H6v9M26 6h8v9M6 25v9h8M34 25v9h-8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-    <rect x="17" y="17" width="6" height="6" rx="1.5" fill="currentColor" />
+function FrameMark({ small = false, loading = false }: { small?: boolean; loading?: boolean }) {
+  return <svg className={`frame-mark${small ? " small" : ""}${loading ? " loader-logo" : ""}`} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    {["M14 6H6v9", "M26 6h8v9", "M34 25v9h-8", "M6 25v9h8"].map((d) => <path key={d} className={loading ? "loader-corner" : undefined} d={d} pathLength={1} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />)}
+    <rect className={loading ? "loader-core" : undefined} x="17" y="17" width="6" height="6" rx="1.5" fill="currentColor" />
   </svg>;
 }
 
 export function FrameWorkspace() {
   const [deck, setDeck] = useState<Deck | null>(null);
+  const loadingPhase = useWorkspaceLoading(!!deck);
   const [mode, setMode] = useState<Mode>("preview");
   const [saveError, setSaveError] = useState(false);
   const [reorderMessage, setReorderMessage] = useState("");
@@ -32,6 +34,8 @@ export function FrameWorkspace() {
   const contentRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const focusSelectedRef = useRef(false);
+  const stageReadyRef = useRef(false);
+  const focusReadyRef = useRef(false);
   const activeIndex = deck ? Math.max(0, deck.slides.findIndex((slide) => slide.id === deck.activeId)) : 0;
   const active = deck?.slides[activeIndex];
   const hasContent = !!active?.content.trim();
@@ -42,7 +46,10 @@ export function FrameWorkspace() {
     let restored: Deck | null = null;
     try { restored = parseDeck(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")); }
     catch { /* A fresh workspace remains usable when storage is unavailable. */ }
-    setDeck(restored ?? createDeck(initialSlideCount(stripRef.current?.clientWidth ?? window.innerWidth - 64, window.matchMedia("(max-width: 700px)").matches)));
+    const next = restored ?? createDeck(initialSlideCount(stripRef.current?.clientWidth ?? window.innerWidth - 64, window.matchMedia("(max-width: 700px)").matches));
+    const index = next.slides.findIndex((slide) => slide.id === next.activeId);
+    setMode(index > 0 && !next.slides[index].content.trim() ? "edit" : "preview");
+    setDeck(next);
   }, []);
 
   useEffect(() => {
@@ -87,22 +94,35 @@ export function FrameWorkspace() {
   }, [active?.id]);
 
   useEffect(() => {
-    if (!deck || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!deck || loadingPhase !== "ready") return;
+    if (!stageReadyRef.current) { stageReadyRef.current = true; return; }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animation = gsap.fromTo(contentRef.current, { opacity: 0, y: 9 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", clearProps: "all" });
     return () => { animation.revert(); };
-  }, [active?.id, mode, !!deck]);
+  }, [active?.id, mode, !!deck, loadingPhase]);
 
   useEffect(() => {
-    if (mode === "edit") editorRef.current?.focus();
+    const firstReveal = !focusReadyRef.current;
+    if (mode === "edit" && loadingPhase === "ready") editorRef.current?.focus({ preventScroll: firstReveal });
     if (active) {
-      const card = Array.from(stripRef.current?.querySelectorAll<HTMLElement>("[data-slide-id]") ?? []).find((item) => item.dataset.slideId === active.id);
-      card?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest", inline: "nearest" });
-      if (focusSelectedRef.current) {
+      const strip = stripRef.current;
+      const card = Array.from(strip?.querySelectorAll<HTMLElement>("[data-slide-id]") ?? []).find((item) => item.dataset.slideId === active.id);
+      if (card && strip && (loadingPhase !== "ready" || firstReveal)) {
+        // Restore the filmstrip position without scrolling the whole page.
+        const bounds = strip.getBoundingClientRect();
+        const selected = card.getBoundingClientRect();
+        if (selected.left < bounds.left + 2) strip.scrollLeft += selected.left - bounds.left - 2;
+        else if (selected.right > bounds.right - 2) strip.scrollLeft += selected.right - bounds.right + 2;
+      } else {
+        card?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest", inline: "nearest" });
+      }
+      if (focusSelectedRef.current && loadingPhase === "ready") {
         if (mode !== "edit") card?.querySelector<HTMLButtonElement>(".slide-select")?.focus({ preventScroll: true });
         focusSelectedRef.current = false;
       }
     }
-  }, [active?.id, mode]);
+    if (loadingPhase === "ready") focusReadyRef.current = true;
+  }, [active?.id, mode, loadingPhase]);
 
   const mutate = useCallback((operation: (current: Deck) => Deck) => {
     setDeck((current) => current ? operation(current) : current);
@@ -143,6 +163,7 @@ export function FrameWorkspace() {
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
+      if (loadingPhase !== "ready") return;
       if (event.defaultPrevented || (event.target as HTMLElement).closest("dialog, .workspace-settings")) return;
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
@@ -166,7 +187,7 @@ export function FrameWorkspace() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, deck, activeIndex, selectFrame]);
+  }, [mode, deck, activeIndex, selectFrame, loadingPhase]);
 
   const changeTheme = (theme: Theme) => { mutate((current) => ({ ...current, theme })); };
   const importWorkspace = (next: Deck) => {
@@ -192,7 +213,8 @@ export function FrameWorkspace() {
   };
 
   return (
-    <div className="workspace">
+    <div className="workspace-shell" data-loading-phase={loadingPhase} aria-busy={loadingPhase !== "ready"}>
+    <div className="workspace workspace-content" inert={loadingPhase !== "ready"} aria-hidden={loadingPhase !== "ready"}>
       <header className="app-header flex items-center justify-between">
         <div className="brand-group flex items-center">
           <a className="brand flex items-center" href="/" aria-label="Frame home"><FrameMark small /><span>frame<span className="brand-dot">.</span></span></a>
@@ -265,6 +287,8 @@ export function FrameWorkspace() {
       <footer className="app-footer flex items-center justify-between"><span>Markdown workspace<span className="footer-dot">.</span></span><span className="keyboard-hint"><kbd>ctrl / ⌘</kbd><kbd>↵</kbd><span>to {mode === "edit" ? "preview" : "edit"}</span><i /><kbd>←</kbd><kbd>→</kbd><span>to navigate</span></span></footer>
       {deleted ? <div className="undo-toast" role="status"><span>{deleted.label}</span><button onClick={undoDelete}>Undo</button><button aria-label="Dismiss notification" onClick={() => setDeleted(null)}><X size={14} /></button></div>
         : !formatting.isFormatting && formatting.feedback.message && <div className={`undo-toast${formatting.feedback.error ? " is-error" : ""}`} role="status"><span>{formatting.feedback.message}</span>{formatting.canUndo && <button aria-label="Undo formatting" onClick={formatting.undo}>Undo</button>}<button aria-label="Dismiss notification" onClick={formatting.dismissFeedback}><X size={14} /></button></div>}
+    </div>
+    {loadingPhase !== "ready" && <div className="workspace-loader" role="status"><span className="sr-only">Loading workspace</span><div className="loader-mark"><FrameMark loading /></div></div>}
     </div>
   );
 }

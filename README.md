@@ -21,7 +21,7 @@
 - Live frame thumbnails, drag-to-reorder, adjustable text sizes, and deletion with undo
 - Light, dark, and system themes
 - Automatic browser saving and JSON workspace import/export
-- Responsive layout and animations that respect reduced-motion preferences
+- Responsive layout, an animated logo loading screen, and reduced-motion support
 
 ## How to use
 
