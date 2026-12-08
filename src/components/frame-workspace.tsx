@@ -217,7 +217,8 @@ export function FrameWorkspace() {
       if (isPresenting && mode === "preview" && !editing) {
         const direction = presentationControls.keydown(event);
         if (direction) { event.preventDefault(); movePresentation(direction); return; }
-        if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && ["ArrowLeft", "ArrowRight"].includes(event.key)) { event.preventDefault(); return; }
+        const space = event.key === " " || event.code === "Space";
+        if (!event.ctrlKey && !event.metaKey && !event.altKey && (space || !event.shiftKey && ["ArrowLeft", "ArrowRight"].includes(event.key))) { event.preventDefault(); return; }
       } else resetControls();
       if (isPresenting && event.key === "Escape") {
         event.preventDefault();
