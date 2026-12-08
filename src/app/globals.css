@@ -157,9 +157,20 @@ button:disabled { cursor: default; opacity: .4; }
 .stage-counter { font-size: 11px; letter-spacing: 1px; color: var(--subtext); }
 .stage-counter span { color: var(--overlay); padding: 0 3px; }
 .stage-view-controls { display: flex; flex-shrink: 0; align-items: center; gap: 16px; }
-.editor-wrap { width: 100%; display: flex; padding: 30px clamp(24px, 5vw, 80px) 12px; }
-.markdown-editor { resize: none; width: 100%; height: 100%; padding: 5px 15px 20px 0; border: 0; border-radius: 0; background: transparent; color: var(--text); line-height: 1.7; letter-spacing: -.7px; caret-color: var(--accent); overflow: auto; }
-.markdown-editor::placeholder { color: var(--overlay); opacity: .75; }
+.editor-wrap { width: 100%; min-width: 0; display: flex; padding: 30px clamp(24px, 5vw, 80px) 12px; }
+.markdown-input { position: relative; width: 100%; min-width: 0; height: 100%; }
+.markdown-editor, .markdown-editor-highlight { margin: 0; padding: 5px 15px 20px 0; border: 0; border-radius: 0; background: transparent; font: inherit; font-variant-ligatures: none; line-height: 1.7; letter-spacing: -.7px; tab-size: 8; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }
+.markdown-editor { display: block; position: relative; resize: none; width: 100%; height: 100%; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--accent); overflow: auto; }
+.markdown-editor-highlight { position: absolute; inset: 0; pointer-events: none; overflow: hidden; color: var(--text); }
+.markdown-editor::placeholder { color: var(--overlay); -webkit-text-fill-color: var(--overlay); opacity: .75; }
+.markdown-editor::selection { background: var(--accent-border); }
+.markdown-editor-highlight :is(.hljs-keyword, .hljs-selector-tag, .hljs-selector-class, .hljs-selector-id, .hljs-name, .hljs-literal, .hljs-section, .hljs-bullet) { color: var(--accent); }
+.markdown-editor-highlight :is(.hljs-string, .hljs-addition) { color: var(--green); }
+.markdown-editor-highlight :is(.hljs-title, .hljs-function, .hljs-attribute, .hljs-attr, .hljs-link) { color: var(--blue); }
+.markdown-editor-highlight :is(.hljs-number, .hljs-symbol, .hljs-built_in, .hljs-code) { color: var(--peach); }
+.markdown-editor-highlight :is(.hljs-comment, .hljs-quote, .hljs-meta) { color: var(--muted); }
+.markdown-editor-highlight :is(.hljs-variable, .hljs-deletion) { color: var(--red); }
+@media (forced-colors: active) { .markdown-editor-highlight { display: none; }.markdown-editor { color: CanvasText; -webkit-text-fill-color: CanvasText; caret-color: CanvasText; } }
 .font-controls { border: 1px solid var(--line); background: var(--mantle); display: flex; flex-shrink: 0; align-items: center; padding: 3px; border-radius: 7px; gap: 7px; }
 .font-controls button { display: grid; place-items: center; width: 26px; height: 25px; color: var(--subtext); border: 0; border-radius: 4px; background: transparent; }
 .font-controls button:hover:not(:disabled) { color: var(--accent); background: var(--surface); }
@@ -274,7 +285,7 @@ button:disabled { cursor: default; opacity: .4; }
   .workspace { padding: 0 16px; min-height: 520px; }.app-header { height: 68px; }.brand { font-size: 23px; }.brand-group { gap: 0; }.header-actions { gap: 12px; }.save-status { font-size: 9px; }.save-status > span { display: none; }.save-error { max-width: 150px; white-space: normal; text-align: right; }
   .workspace-main { gap: 20px; }.stage { border-radius: 10px; }.stage-topbar { padding: 14px 16px 0; }.stage-label { font-size: 9px; gap: 7px; letter-spacing: 1px; }.mode-switch button { padding: 7px 9px; gap: 6px; font-size: 10px; }.mode-switch { padding: 3px; }
   .empty-canvas { padding: 20px 12px; }.empty-symbol { width: 47px; height: 47px; border-radius: 13px; margin-bottom: 20px; }.empty-symbol .frame-mark { width: 27px; height: 27px; }.empty-eyebrow { font-size: 7px; letter-spacing: 1.6px; margin-bottom: 17px; }.empty-canvas h1 { font-size: clamp(23px, 6vw, 36px); letter-spacing: -1.5px; }.empty-description { font-size: 10px; line-height: 1.9; margin: 15px 0 23px; }.start-writing { font-size: 10px; padding: 10px 13px; }
-  .stage-bottom-bar { padding: 8px 17px; height: auto; min-height: 46px; flex-wrap: wrap; gap: 8px 15px; }.stage-caption { font-size: 8px; }.stage-counter { font-size: 9px; }.filmstrip-hint { display: none; }.filmstrip-heading { margin-bottom: 11px; }.filmstrip-heading h2 { font-size: 9px; }.slide-card, .add-frame { width: 146px; flex-basis: 146px; height: 104px; }.filmstrip { gap: 12px; }.add-frame { font-size: 9px; }.app-footer { height: 43px; font-size: 8px; }.keyboard-hint { display: none; }.delete-frame { opacity: 1; }.editor-wrap { padding: 23px 22px 8px; }.markdown-editor { letter-spacing: -.8px; }.preview-scroll { padding: 24px 20px; }.markdown-body h1 { font-size: 1.6em; }.font-controls { gap: 2px; }.font-controls output { font-size: 10px; }
+  .stage-bottom-bar { padding: 8px 17px; height: auto; min-height: 46px; flex-wrap: wrap; gap: 8px 15px; }.stage-caption { font-size: 8px; }.stage-counter { font-size: 9px; }.filmstrip-hint { display: none; }.filmstrip-heading { margin-bottom: 11px; }.filmstrip-heading h2 { font-size: 9px; }.slide-card, .add-frame { width: 146px; flex-basis: 146px; height: 104px; }.filmstrip { gap: 12px; }.add-frame { font-size: 9px; }.app-footer { height: 43px; font-size: 8px; }.keyboard-hint { display: none; }.delete-frame { opacity: 1; }.editor-wrap { padding: 23px 22px 8px; }.markdown-editor, .markdown-editor-highlight { letter-spacing: -.8px; }.preview-scroll { padding: 24px 20px; }.markdown-body h1 { font-size: 1.6em; }.font-controls { gap: 2px; }.font-controls output { font-size: 10px; }
   .stage-view-controls { flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 }
 @media (max-height: 680px) and (max-width: 700px) { .empty-symbol { display: none; }.empty-canvas { padding: 12px; }.empty-description { margin: 12px 0 16px; }.empty-eyebrow { margin-bottom: 12px; }.empty-canvas h1 { font-size: 25px; }.workspace-main { gap: 15px; }.slide-card, .add-frame { height: 92px; }.stage-caption { max-width: 195px; } }

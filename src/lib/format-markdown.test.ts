@@ -45,13 +45,64 @@ test("formatting does not trim away an initial indented code block", async () =>
   assert.ok(renderMarkdown(result.formatted).startsWith("<pre><code>"));
 });
 
-test("formatting preserves fenced code indentation and whitespace without formatting its language", async () => {
-  const code = "    const thing={one:1};\n      return  thing;\n";
-  const content = "Before\n\n```javascript\n" + code + "```\n\nAfter\n";
+test("formatting fixes TypeScript object indentation and adds a missing semicolon", async () => {
+  const content = "##   Example\n\n```ts\nconst person = {\n        name: 'Ada',\n  age: 36\n}\n```\n";
   const result = await formatMarkdown(content);
 
+  assert.equal(result.formatted, '## Example\n\n```ts\nconst person = {\n  name: "Ada",\n  age: 36,\n};\n```\n');
+  assert.deepEqual(await formatMarkdown(result.formatted), result);
+});
+
+test("formatting supports the bundled code languages and common fence aliases", async () => {
+  const examples = [
+    ["javascript", "const item={ok:true}", "const item = { ok: true };"],
+    ["js", "const item={ok:true}", "const item = { ok: true };"],
+    ["typescript", "const item:number=1", "const item: number = 1;"],
+    ["jsx", "const item=<div  id='item' />", 'const item = <div id="item" />;'],
+    ["tsx", "const item:JSX.Element=<div  id='item' />", 'const item: JSX.Element = <div id="item" />;'],
+    ["json", '{"ok":true}', '{ "ok": true }'],
+    ["css", "a{color:red}", "a {\n  color: red;\n}"],
+    ["html", "<div  class='note' >hello</div>", '<div class="note">hello</div>'],
+    ["yaml", "name:    frame", "name: frame"],
+    ["graphql", "query{user{id}}", "query {\n  user {\n    id\n  }\n}"],
+  ];
+
+  for (const [language, code, expected] of examples) {
+    const result = await formatMarkdown("```" + language + "\n" + code + "\n```\n");
+    assert.equal(result.formatted, "```" + language + "\n" + expected + "\n```\n", language);
+  }
+});
+
+test("formatting keeps invalid snippets intact while formatting other fences and markdown", async () => {
+  const invalidCode = "const value = {\n  broken: ;  \n\t\n";
+  const content = "##   Examples\n\n```ts\n" + invalidCode + "```\n\n```js\nconst value={ok:true}\n```\n";
+  const result = await formatMarkdown(content);
+
+  assert.equal(result.formatted, "## Examples\n\n```ts\n" + invalidCode + "```\n\n```js\nconst value = { ok: true };\n```\n");
+  assert.deepEqual(await formatMarkdown(result.formatted), result);
+});
+
+test("formatting preserves unlabelled fences and unknown languages", async () => {
+  const code = "  const value={ok:true}  \n\t\n";
+  for (const language of ["", "unknown-language"]) {
+    const content = "##   Example\n\n```" + language + "\n" + code + "```\n";
+    const result = await formatMarkdown(content);
+
+    assert.ok(result.formatted.includes(code));
+    assert.equal(renderMarkdown(result.formatted), renderMarkdown(content));
+    assert.deepEqual(await formatMarkdown(result.formatted), result);
+  }
+});
+
+test("formatting preserves Markdown examples containing nested code fences", async () => {
+  const code = "##   Inner example\n\n```python\nmessage = 'keep'  \n```\n";
+  const content = "##   Outer example\n\n````markdown\n" + code + "````\n";
+  const result = await formatMarkdown(content);
+
+  assert.ok(result.formatted.startsWith("## Outer example\n"));
   assert.ok(result.formatted.includes(code));
   assert.equal(renderMarkdown(result.formatted), renderMarkdown(content));
+  assert.deepEqual(await formatMarkdown(result.formatted), result);
 });
 
 test("formatting cleans surrounding markdown while retaining significant fenced-code whitespace", async () => {
@@ -74,24 +125,32 @@ test("formatting preserves trailing whitespace in indented code", async () => {
 });
 
 test("formatting preserves code whitespace when normalizing its surrounding list indentation", async () => {
-  const content = "-   Example\n\n    ```typescript\n    const config = { ok: true };  \n      next();\t\n    ```\n";
+  const content = "-   Example\n\n    ```python\n    config = { 'ok': True }  \n      next()\t\n    ```\n";
   const result = await formatMarkdown(content);
 
   assert.notEqual(result.formatted, content);
   assert.equal(renderMarkdown(result.formatted), renderMarkdown(content));
-  assert.ok(result.formatted.includes("const config = { ok: true };  \n"));
+  assert.ok(result.formatted.includes("config = { 'ok': True }  \n"));
 });
 
 test("formatting preserves whitespace in a code fence nested in a quoted list", async () => {
-  const content = "> 1. Example\n>\n>    ```ts\n>    const value = 1;  \n>      next();\t\n>    ```\n";
+  const content = "> 1. Example\n>\n>    ```python\n>    value = 1  \n>      next()\t\n>    ```\n";
   const result = await formatMarkdown(content);
 
   assert.equal(renderMarkdown(result.formatted), renderMarkdown(content));
-  assert.ok(renderMarkdown(result.formatted).includes('<pre><code class="language-ts">'));
+  assert.ok(renderMarkdown(result.formatted).includes('<pre><code class="language-python">'));
+});
+
+test("formatting formats supported code nested in a quoted list", async () => {
+  const content = "> 1. Example\n>\n>    ```ts\n>    const value={ok:true}\n>    ```\n";
+  const result = await formatMarkdown(content);
+
+  assert.equal(result.formatted, "> 1. Example\n>\n>    ```ts\n>    const value = { ok: true };\n>    ```\n");
+  assert.deepEqual(await formatMarkdown(result.formatted), result);
 });
 
 test("formatting normalizes CRLF while retaining code whitespace and its cursor", async () => {
-  const content = "*   Intro\r\n\r\n```ts\r\nconst x = 1;  \r\n\treturn x;\t\r\n```\r\n";
+  const content = "*   Intro\r\n\r\n```python\r\nx = 1  \r\n\treturn x\t\r\n```\r\n";
   const result = await formatMarkdown(content, content.indexOf("return") + 3);
 
   assert.ok(!result.formatted.includes("\r"));
@@ -99,14 +158,13 @@ test("formatting normalizes CRLF while retaining code whitespace and its cursor"
   assert.equal(result.cursorOffset, result.formatted.indexOf("return") + 3);
 });
 
-test("formatting a TypeScript fence preserves blank lines, tabs, cursor, and repeated output", async () => {
+test("formatting a TypeScript fence preserves its cursor and repeated output", async () => {
   const code = "\nconst values: number[] = [1, 2];  \n\n\tconst mapper = (value: number) => value * 2;\t\n\n";
   const content = "##   Typed example\n\n\n```ts\n" + code + "```\n";
   const result = await formatMarkdown(content, content.indexOf("mapper") + 3);
 
   assert.ok(result.formatted.startsWith("## Typed example\n\n"));
-  assert.ok(result.formatted.includes("```ts\n" + code + "```"));
-  assert.equal(renderMarkdown(result.formatted), renderMarkdown(content));
+  assert.ok(result.formatted.includes("```ts\nconst values: number[] = [1, 2];\n\nconst mapper = (value: number) => value * 2;\n```"));
   assert.equal(result.cursorOffset, result.formatted.indexOf("mapper") + 3);
   assert.deepEqual(await formatMarkdown(result.formatted, result.cursorOffset), result);
 });

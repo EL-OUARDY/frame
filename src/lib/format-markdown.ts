@@ -1,18 +1,29 @@
 import * as prettier from "prettier/standalone";
 import * as markdown from "prettier/plugins/markdown";
+import * as babel from "prettier/plugins/babel";
+import * as estree from "prettier/plugins/estree";
+import * as typescript from "prettier/plugins/typescript";
+import * as postcss from "prettier/plugins/postcss";
+import * as html from "prettier/plugins/html";
+import * as graphql from "prettier/plugins/graphql";
+import * as yaml from "prettier/plugins/yaml";
 import { builders, utils } from "prettier/doc";
+
+const codePlugins = [babel, estree, typescript, postcss, html, graphql, yaml];
 
 type MarkdownNode = {
   type: string;
   value?: string;
+  lang?: string;
+  position?: { start: { offset: number } };
   children?: MarkdownNode[];
 };
 
-function codeContents(node: MarkdownNode): string[] {
+function codeNodes(node: MarkdownNode): MarkdownNode[] {
   if (node.type === "code" || node.type === "inlineCode") {
-    return [JSON.stringify([node.type, node.value])];
+    return [node];
   }
-  return (node.children ?? []).flatMap(codeContents);
+  return (node.children ?? []).flatMap(codeNodes);
 }
 
 export async function formatMarkdown(
@@ -21,8 +32,11 @@ export async function formatMarkdown(
 ): Promise<{ formatted: string; cursorOffset: number }> {
   const parser = markdown.parsers.markdown;
   const printer = markdown.printers.mdast;
+  // The Markdown printer clones nodes while preprocessing, so match successful
+  // embeddings to the parsed code by source position instead of object identity.
+  const formattedCode = new Set<number>();
   const parsed: {
-    codes?: string[];
+    codes?: MarkdownNode[];
     options?: Parameters<typeof parser.parse>[1];
   } = {};
   const guardedMarkdown = {
@@ -31,6 +45,28 @@ export async function formatMarkdown(
       ...markdown.printers,
       mdast: {
         ...printer,
+        embed(...args: Parameters<NonNullable<typeof printer.embed>>) {
+          const [path, options] = args;
+          const node = path.node;
+          if (node.type !== "code") return null;
+          // Limit embedding to the supplied code languages. Markdown examples
+          // keep their contents, including any nested unsupported code fences.
+          const embedded = printer.embed?.(path, { ...options, plugins: codePlugins }) ?? null;
+          if (typeof embedded !== "function") return embedded;
+          return async (...embedArgs: Parameters<typeof embedded>) => {
+            try {
+              const doc = await embedded(...embedArgs);
+              if (doc !== undefined && doc !== null && node.position?.start.offset !== undefined) {
+                formattedCode.add(node.position.start.offset);
+              }
+              return doc;
+            } catch {
+              // Incomplete snippets remain verbatim without preventing the rest
+              // of the document from being formatted.
+              return undefined;
+            }
+          };
+        },
         print(...args: Parameters<typeof printer.print>) {
           const node = args[0].node;
           if (node.type !== "code") return printer.print(...args);
@@ -58,7 +94,7 @@ export async function formatMarkdown(
         ...parser,
         async parse(text: string, options: Parameters<typeof parser.parse>[1]) {
           const ast = await parser.parse(text, options);
-          parsed.codes = codeContents(ast);
+          parsed.codes = codeNodes(ast);
           parsed.options = options;
           return ast;
         },
@@ -67,9 +103,9 @@ export async function formatMarkdown(
   };
   const result = await prettier.formatWithCursor(content, {
     parser: "markdown",
-    plugins: [guardedMarkdown],
+    plugins: [guardedMarkdown, ...codePlugins],
     proseWrap: "preserve",
-    embeddedLanguageFormatting: "off",
+    embeddedLanguageFormatting: "auto",
     endOfLine: "lf",
     cursorOffset,
   });
@@ -78,8 +114,12 @@ export async function formatMarkdown(
       ...parsed.options,
       originalText: result.formatted,
     });
-    const formattedCodes = codeContents(formattedAst);
-    if (parsed.codes.length !== formattedCodes.length || parsed.codes.some((code, index) => code !== formattedCodes[index])) {
+    const formattedCodes = codeNodes(formattedAst);
+    if (parsed.codes.length !== formattedCodes.length || parsed.codes.some((code, index) => {
+      const formatted = formattedCodes[index];
+      return code.type !== formatted.type || code.lang !== formatted.lang ||
+        (!formattedCode.has(code.position?.start.offset ?? -1) && code.value !== formatted.value);
+    })) {
       const error = new Error("Formatting would change code contents. Your Markdown was left unchanged.");
       error.name = "MarkdownFormattingError";
       throw error;
