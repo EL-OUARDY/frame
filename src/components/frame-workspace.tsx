@@ -179,7 +179,7 @@ export function FrameWorkspace() {
       <main className="workspace-main">
         <section className={`stage ${mode === "edit" ? "is-editing" : ""}`} aria-label={`Frame ${activeIndex + 1}`}>
           <div className="stage-topbar flex items-center justify-between">
-            <div className="stage-label"><span className="stage-label-mark" />FRAME <span>{number(activeIndex + 1)}</span></div>
+            <div className="stage-label">FRAME <span>{number(activeIndex + 1)}</span></div>
             <div className="mode-switch" role="group" aria-label="View mode">
               <button className={mode === "edit" ? "active" : ""} onClick={() => setMode("edit")} aria-pressed={mode === "edit"} aria-label="Edit frame" title="Edit frame (Ctrl/⌘ + Enter)"><PenLine size={15} /><span>Edit</span></button>
               <button className={mode === "preview" ? "active" : ""} onClick={() => setMode("preview")} aria-pressed={mode === "preview"} aria-label="Preview frame" title="Preview frame (Ctrl/⌘ + Enter)"><Eye size={16} /><span>Preview</span></button>

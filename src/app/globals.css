@@ -99,7 +99,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .stage-topbar { padding: 21px 24px 0; flex-shrink: 0; gap: 12px; }
 .stage-label { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 10px; letter-spacing: 1.5px; }
 .stage-label > span:last-child { color: var(--subtext); margin-left: 2px; }
-.stage-label-mark { width: 6px; height: 6px; border: 1px solid var(--accent); border-radius: 1px; transform: rotate(-9deg); }
 .mode-switch { padding: 4px; display: flex; gap: 3px; border-radius: 8px; background: var(--mantle); border: 1px solid var(--line); }
 .mode-switch button { border: 0; padding: 7px 13px; border-radius: 5px; color: var(--muted); background: transparent; display: flex; align-items: center; gap: 8px; font-size: 11px; transition: color .2s, background .2s; }
 .mode-switch button:hover { color: var(--text); }
