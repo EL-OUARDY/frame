@@ -8,39 +8,39 @@
 
 ![Frame app demo](./screenshot.png)
 
-## 🧰 Tech stack
+## Tech stack
 
-- ⚡ Next.js 16, React 19, and TypeScript
-- 🎨 Tailwind CSS 4, GSAP, and Lucide icons
-- 🛡️ React Markdown, Remark GFM, and Rehype for rendering, sanitization, and code highlighting
-- 🔤 JetBrainsMono Nerd Font and Catppuccin colors
+- Next.js 16, React 19, and TypeScript
+- Tailwind CSS 4, GSAP, and Lucide icons
+- React Markdown, Remark GFM, and Rehype for rendering, sanitization, and code highlighting
+- JetBrainsMono Nerd Font and Catppuccin colors
 
-## ✨ Features
+## Features
 
-- ✍️ Markdown editing and centered previews, including tables, task lists, and code blocks
-- 🖼️ Live frame thumbnails, adjustable text sizes, and deletion with undo
-- 🌗 Light, dark, and system themes
-- 💾 Automatic browser saving and JSON workspace import/export
-- 📱 Responsive layout and animations that respect reduced-motion preferences
+- Markdown editing and left-aligned previews, including tables, task lists, and code blocks
+- Live frame thumbnails, adjustable text sizes, and deletion with undo
+- Light, dark, and system themes
+- Automatic browser saving and JSON workspace import/export
+- Responsive layout and animations that respect reduced-motion preferences
 
-## 🚀 How to use
+## How to use
 
-1. 📝 Select a frame and choose **Edit** to write Markdown. Choose **Preview** to view it.
-2. 🔎 Use **+ / −** in the editor to resize text, **New frame** to add a frame, and the thumbnail’s **×** to delete it.
-3. ⚙️ Open the **settings icon** to change the theme or import/export your workspace. Import replaces the current workspace after confirmation.
+1. Select a frame and choose **Edit** to write Markdown. Choose **Preview** to view it.
+2. Use **increase / decrease** in the editor to resize text, **New frame** to add a frame, and the thumbnail’s **Delete** control to delete it.
+3. Open **Settings** to change the theme or import/export your workspace. Import replaces the current workspace after confirmation.
 
 **Shortcuts:** `Ctrl/⌘ + Enter` toggles edit/preview. `← / →` switches frames; `Ctrl + ←` jumps to the first frame and `Ctrl + →` to the last. Frame navigation works in preview when focus is outside the editor, preview content, settings, and dialogs.
 
 Workspaces stay in your browser and do not sync across devices. Export a JSON copy to back up or move your work.
 
-## 💻 Run locally
+## Run locally
 
 ```sh
 npm install
 npm run dev
 ```
 
-🌐 Open [127.0.0.1:3000](http://127.0.0.1:3000).
+Open [127.0.0.1:3000](http://127.0.0.1:3000).
 
 For production:
 
