@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
-import { AlignCenter, Download, FileJson, LoaderCircle, Monitor, Moon, PanelBottom, PanelLeft, Settings2, Sun, Upload, X } from "lucide-react";
-import { DEFAULT_FRAME_LAYOUT, type Deck, type FrameLayout, type Theme } from "@/lib/deck";
+import { AlignCenter, Download, FileJson, LoaderCircle, Minus, Monitor, Moon, PanelBottom, PanelLeft, Plus, Settings2, Sun, Upload, X } from "lucide-react";
+import { DEFAULT_FONT_SIZE, DEFAULT_FRAME_LAYOUT, MAX_FONT_SIZE, MIN_FONT_SIZE, type Deck, type FrameLayout, type Theme } from "@/lib/deck";
 import { parseWorkspaceFile, serializeWorkspace } from "@/lib/workspace-file";
 import { WorkspaceToast } from "./workspace-toast";
 
@@ -12,6 +12,7 @@ type Props = {
   onThemeChange: (theme: Theme) => void;
   onCenterPreviewChange: (centered: boolean) => void;
   onFrameLayoutChange: (layout: FrameLayout) => void;
+  onDefaultFontSizeChange: (fontSize: number) => void;
 };
 
 const themes = [
@@ -25,7 +26,7 @@ const layouts = [
   { value: "left", label: "Left", icon: PanelLeft },
 ] as const;
 
-export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewChange, onFrameLayoutChange }: Props) {
+export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewChange, onFrameLayoutChange, onDefaultFontSizeChange }: Props) {
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [pending, setPending] = useState<{ deck: Deck; filename: string } | null>(null);
@@ -38,6 +39,7 @@ export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewCh
   const titleId = useId();
   const descriptionId = useId();
   const menuId = useId();
+  const defaultFontSize = deck?.defaultFontSize ?? DEFAULT_FONT_SIZE;
 
   const closeMenu = () => {
     setOpen(false);
@@ -147,6 +149,17 @@ export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewCh
           <button className="workspace-menu-action workspace-menu-toggle" role="switch" aria-label="Center preview content" aria-checked={deck?.centerPreview ?? false} disabled={!deck} onClick={() => onCenterPreviewChange(!deck?.centerPreview)}>
             <AlignCenter size={16} /><span>Center preview</span><span className="settings-switch" aria-hidden="true" />
           </button>
+        </div>
+        <div className="workspace-menu-appearance">
+          <p className="workspace-menu-label">DEFAULT FONT SIZE</p>
+          <div className="workspace-font-size">
+            <span>For new frames</span>
+            <div className="font-controls" role="group" aria-label="Default font size">
+              <button aria-label="Decrease default font size" disabled={!deck || defaultFontSize <= MIN_FONT_SIZE} onClick={() => onDefaultFontSizeChange(Math.max(MIN_FONT_SIZE, defaultFontSize - 2))}><Minus size={15} /></button>
+              <output aria-label="Default font size value">{defaultFontSize}<span>px</span></output>
+              <button aria-label="Increase default font size" disabled={!deck || defaultFontSize >= MAX_FONT_SIZE} onClick={() => onDefaultFontSizeChange(Math.min(MAX_FONT_SIZE, defaultFontSize + 2))}><Plus size={15} /></button>
+            </div>
+          </div>
         </div>
         <div className="workspace-menu-appearance">
           <p className="workspace-menu-label">FRAME LAYOUT</p>

@@ -81,6 +81,9 @@ button:disabled { cursor: default; opacity: .4; }
 .workspace-menu-action:hover:not(:disabled) { background: var(--mantle); color: var(--text); }
 .workspace-menu-action:hover:not(:disabled) > svg { color: var(--accent); }
 .workspace-menu-appearance { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.workspace-font-size { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 5px 9px; }
+.workspace-font-size > span { color: var(--muted); font-size: 10px; }
+.workspace-font-size .font-controls { gap: 2px; }
 .workspace-menu-toggle > span:first-of-type { flex: 1; }
 .settings-switch { position: relative; flex-shrink: 0; width: 28px; height: 16px; border-radius: 10px; background: var(--surface-1); transition: background .2s; }
 .settings-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--subtext); transition: transform .2s, background .2s; }

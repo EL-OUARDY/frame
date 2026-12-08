@@ -15,6 +15,7 @@ function fixture(): Deck {
     theme: "light",
     centerPreview: false,
     frameLayout: "bottom",
+    defaultFontSize: 28,
   };
 }
 
@@ -31,16 +32,40 @@ test("workspace export and import preserve Unicode, multiline markdown, order, a
   for (const theme of ["dark", "light", "system"] as const) {
     for (const centerPreview of [false, true]) {
       for (const frameLayout of ["bottom", "left"] as const) {
-        const original = { ...fixture(), theme, centerPreview, frameLayout };
-        assert.deepEqual(parseWorkspaceFile(serializeWorkspace(original)), original);
+        for (const defaultFontSize of [18, 38, 56]) {
+          const original = { ...fixture(), theme, centerPreview, frameLayout, defaultFontSize };
+          assert.deepEqual(parseWorkspaceFile(serializeWorkspace(original)), original);
+        }
       }
     }
   }
 });
 
-test("legacy workspace imports default preview centering off and frame layout to left", () => {
-  const { centerPreview: _centerPreview, frameLayout: _frameLayout, ...legacy } = fixture();
+test("legacy workspace imports default preview centering off, left layout, and 28px fonts", () => {
+  const { centerPreview: _centerPreview, frameLayout: _frameLayout, defaultFontSize: _defaultFontSize, ...legacy } = fixture();
   assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), { ...fixture(), frameLayout: "left" });
+});
+
+test("workspace imports missing default font size preserve current frame sizes and settings", () => {
+  const { defaultFontSize: _defaultFontSize, ...legacy } = { ...fixture(), centerPreview: true };
+  assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), { ...legacy, defaultFontSize: 28 });
+});
+
+test("workspace imports reject malformed default font sizes and clamp finite values", () => {
+  for (const defaultFontSize of [null, true, false, "28", [], {}]) {
+    assert.throws(() => parseWorkspaceFile(JSON.stringify({ ...fixture(), defaultFontSize })), {
+      name: "Error",
+      message: /valid.*workspace/i,
+    });
+  }
+  for (const overflow of ["1e999", "-1e999"]) {
+    const text = JSON.stringify(fixture()).replace('"defaultFontSize":28', `"defaultFontSize":${overflow}`);
+    assert.throws(() => parseWorkspaceFile(text), /valid.*workspace/i);
+  }
+  for (const [defaultFontSize, expected] of [[0, 18], [999, 56], [35.5, 35.5]]) {
+    const original = { ...fixture(), defaultFontSize };
+    assert.deepEqual(parseWorkspaceFile(JSON.stringify(original)), { ...original, defaultFontSize: expected });
+  }
 });
 
 test("workspace imports missing frame layout preserve preview centering", () => {
@@ -81,6 +106,7 @@ test("workspace files preserve many slides and long content without truncation",
     theme: "system",
     centerPreview: false,
     frameLayout: "bottom",
+    defaultFontSize: 28,
   };
   const restored = parseWorkspaceFile(serializeWorkspace(original));
   assert.equal(restored.slides.length, 100);

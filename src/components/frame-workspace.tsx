@@ -304,7 +304,7 @@ export function FrameWorkspace() {
           </span>
           <div className="workspace-actions">
             <button ref={presentationButtonRef} className="settings-trigger" aria-label="Present fullscreen" title="Present fullscreen · Esc to exit" disabled={!deck || presentation.isEntering} onClick={() => { void startPresentation(); }}><GalleryHorizontal size={19} /></button>
-            <WorkspaceMenu deck={deck} onImport={importWorkspace} onThemeChange={changeTheme} onCenterPreviewChange={(centerPreview) => mutate((current) => ({ ...current, centerPreview }))} onFrameLayoutChange={(frameLayout) => mutate((current) => ({ ...current, frameLayout }))} />
+            <WorkspaceMenu deck={deck} onImport={importWorkspace} onThemeChange={changeTheme} onCenterPreviewChange={(centerPreview) => mutate((current) => ({ ...current, centerPreview }))} onFrameLayoutChange={(frameLayout) => mutate((current) => ({ ...current, frameLayout }))} onDefaultFontSizeChange={(defaultFontSize) => mutate((current) => ({ ...current, defaultFontSize }))} />
           </div>
         </div>
       </header>

@@ -19,6 +19,7 @@ function fixture(): Deck {
     theme: "dark",
     centerPreview: false,
     frameLayout: "bottom",
+    defaultFontSize: 28,
     activeId: "second",
     slides: [
       { id: "first", content: "# One", fontSize: 28 },
@@ -30,7 +31,7 @@ function fixture(): Deck {
 
 function singleSlideFixture(): Deck {
   return {
-    version: 1, theme: "dark", centerPreview: false, frameLayout: "bottom", activeId: "only",
+    version: 1, theme: "dark", centerPreview: false, frameLayout: "bottom", defaultFontSize: 28, activeId: "only",
     slides: [{ id: "only", content: "Deleted frame", fontSize: 32 }],
   };
 }
@@ -42,6 +43,7 @@ test("new decks contain distinct blank slides and select the first", () => {
   assert.equal(deck.theme, "system");
   assert.equal(deck.centerPreview, false);
   assert.equal(deck.frameLayout, "left");
+  assert.equal(deck.defaultFontSize, 28);
   assert.equal(deck.slides.length, 3);
   assert.equal(new Set(deck.slides.map((slide) => slide.id)).size, 3);
   assert.equal(deck.activeId, deck.slides[0].id);
@@ -92,6 +94,20 @@ test("adding a slide appends a fresh blank and selects it", () => {
   assert.equal(added.fontSize, 28);
   assert.ok(!original.slides.some((slide) => slide.id === added.id));
   assert.equal(deck.theme, "dark");
+});
+
+test("new slides use the latest default font size without resizing existing slides", () => {
+  const original = fixture();
+  const changed = { ...original, defaultFontSize: 44 };
+  const first = addSlide(changed);
+  const second = addSlide({ ...first, defaultFontSize: 20 });
+
+  assert.equal(first.slides[3].fontSize, 44);
+  assert.equal(second.slides[4].fontSize, 20);
+  assert.deepEqual(second.slides.slice(0, 3), original.slides);
+  assert.equal(second.slides[3], first.slides[3]);
+  assert.equal(second.defaultFontSize, 20);
+  assert.deepEqual(original, fixture());
 });
 
 test("moving a slide uses the final index in either direction", () => {
@@ -197,7 +213,7 @@ test("deleting an inactive slide preserves the current selection", () => {
 
 test("deleting the only slide replaces it with a fresh selected blank", () => {
   const original: Deck = {
-    version: 1, theme: "light", centerPreview: true, frameLayout: "left", activeId: "only",
+    version: 1, theme: "light", centerPreview: true, frameLayout: "left", defaultFontSize: 38, activeId: "only",
     slides: [{ id: "only", content: "Erase this", fontSize: 42 }],
   };
   const deck = removeSlide(original, "only");
@@ -206,10 +222,11 @@ test("deleting the only slide replaces it with a fresh selected blank", () => {
   assert.notEqual(deck.slides[0].id, "only");
   assert.equal(deck.activeId, deck.slides[0].id);
   assert.equal(deck.slides[0].content, "");
-  assert.equal(deck.slides[0].fontSize, 28);
+  assert.equal(deck.slides[0].fontSize, 38);
   assert.equal(deck.theme, "light");
   assert.equal(deck.centerPreview, true);
   assert.equal(deck.frameLayout, "left");
+  assert.equal(deck.defaultFontSize, 38);
 });
 
 test("undo restores the deleted slide at its position while keeping later edits and settings", () => {
@@ -250,6 +267,30 @@ test("undo replaces only the identified untouched last-deletion placeholder", ()
   assert.deepEqual(restored.slides, previous.slides);
   assert.equal(restored.activeId, "only");
   assert.equal(restored.theme, "light");
+});
+
+test("undo recognizes an untouched replacement after the default font size changes", () => {
+  const previous = { ...singleSlideFixture(), defaultFontSize: 36 };
+  const replacement = removeSlide(previous, "only");
+  const current = { ...replacement, defaultFontSize: 48 };
+  const restored = restoreDeletedSlide(current, previous, replacement.activeId);
+
+  assert.equal(replacement.slides[0].fontSize, 36);
+  assert.deepEqual(restored.slides, previous.slides);
+  assert.equal(restored.defaultFontSize, 48);
+});
+
+test("undo keeps a replacement resized to the new default font size", () => {
+  const previous = { ...singleSlideFixture(), defaultFontSize: 36 };
+  const replacement = removeSlide(previous, "only");
+  const current = {
+    ...updateSlide(replacement, replacement.activeId, { fontSize: 48 }),
+    defaultFontSize: 48,
+  };
+  const restored = restoreDeletedSlide(current, previous, replacement.activeId);
+
+  assert.deepEqual(restored.slides, [previous.slides[0], current.slides[0]]);
+  assert.equal(restored.defaultFontSize, 48);
 });
 
 test("undo preserves whitespace or text entered into the replacement slide", () => {
@@ -387,11 +428,35 @@ test("saved decks preserve frame layout and preview centering preferences throug
   }
 });
 
-test("legacy saved decks default to left layout without changing stored data", () => {
-  const { centerPreview: _centerPreview, frameLayout: _frameLayout, ...legacy } = fixture();
-  assert.deepEqual(parseDeck(legacy), { ...legacy, centerPreview: false, frameLayout: "left" });
+test("legacy saved decks default view settings without changing stored data", () => {
+  const { centerPreview: _centerPreview, frameLayout: _frameLayout, defaultFontSize: _defaultFontSize, ...legacy } = fixture();
+  assert.deepEqual(parseDeck(legacy), { ...legacy, centerPreview: false, frameLayout: "left", defaultFontSize: 28 });
   assert.equal("centerPreview" in legacy, false);
   assert.equal("frameLayout" in legacy, false);
+  assert.equal("defaultFontSize" in legacy, false);
+});
+
+test("saved default font sizes roundtrip independently of existing frame sizes", () => {
+  for (const defaultFontSize of [18, 28, 38, 56]) {
+    const original = { ...fixture(), defaultFontSize };
+    assert.deepEqual(parseDeck(JSON.parse(JSON.stringify(original))), original);
+  }
+});
+
+test("saved decks missing a default font size use 28 without changing other settings", () => {
+  const { defaultFontSize: _defaultFontSize, ...legacy } = { ...fixture(), centerPreview: true };
+  assert.deepEqual(parseDeck(legacy), { ...legacy, defaultFontSize: 28 });
+});
+
+test("provided default font sizes must be finite numbers and are clamped when restored", () => {
+  for (const defaultFontSize of [null, undefined, true, false, "28", [], {}, NaN, Infinity, -Infinity]) {
+    assert.equal(parseDeck({ ...fixture(), defaultFontSize }), null);
+  }
+  for (const [defaultFontSize, expected] of [[-10, 18], [900, 56], [34.5, 34.5]]) {
+    const original = { ...fixture(), defaultFontSize };
+    assert.deepEqual(parseDeck(original), { ...original, defaultFontSize: expected });
+    assert.equal(original.defaultFontSize, defaultFontSize);
+  }
 });
 
 test("saved decks missing frame layout keep their preview centering preference", () => {

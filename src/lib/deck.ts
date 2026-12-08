@@ -14,6 +14,7 @@ export type Deck = {
   theme: Theme;
   centerPreview: boolean;
   frameLayout: FrameLayout;
+  defaultFontSize: number;
 };
 
 export const DEFAULT_FONT_SIZE = 28;
@@ -22,18 +23,18 @@ export const MIN_FONT_SIZE = 18;
 export const MAX_FONT_SIZE = 56;
 export const STORAGE_KEY = "frame.workspace";
 
-function blankSlide(): Slide {
+function blankSlide(fontSize: number): Slide {
   return {
     id: crypto.randomUUID(),
     content: "",
-    fontSize: DEFAULT_FONT_SIZE,
+    fontSize,
   };
 }
 
 export function createDeck(count: number): Deck {
   const length = Number.isFinite(count) ? Math.max(1, Math.floor(count)) : 1;
-  const slides = Array.from({ length }, blankSlide);
-  return { version: 1, slides, activeId: slides[0].id, theme: "system", centerPreview: false, frameLayout: DEFAULT_FRAME_LAYOUT };
+  const slides = Array.from({ length }, () => blankSlide(DEFAULT_FONT_SIZE));
+  return { version: 1, slides, activeId: slides[0].id, theme: "system", centerPreview: false, frameLayout: DEFAULT_FRAME_LAYOUT, defaultFontSize: DEFAULT_FONT_SIZE };
 }
 
 export function initialSlideCount(width: number, compact = false): number {
@@ -44,7 +45,7 @@ export function initialSlideCount(width: number, compact = false): number {
 }
 
 export function addSlide(deck: Deck): Deck {
-  const slide = blankSlide();
+  const slide = blankSlide(deck.defaultFontSize);
   return { ...deck, slides: [...deck.slides, slide], activeId: slide.id };
 }
 
@@ -67,7 +68,7 @@ export function removeSlide(deck: Deck, id: string): Deck {
   if (index < 0) return deck;
 
   if (deck.slides.length === 1) {
-    const slide = blankSlide();
+    const slide = blankSlide(deck.defaultFontSize);
     return { ...deck, slides: [slide], activeId: slide.id };
   }
 
@@ -96,7 +97,7 @@ export function restoreDeletedSlide(
     current.slides.length === 1 &&
     current.slides[0].id === replacementId &&
     current.slides[0].content === "" &&
-    current.slides[0].fontSize === DEFAULT_FONT_SIZE;
+    current.slides[0].fontSize === previous.defaultFontSize;
   const slides = isUntouchedReplacement ? [] : [...current.slides];
   slides.splice(Math.min(formerIndex, slides.length), 0, { ...removed });
   return { ...current, slides, activeId: removed.id };
@@ -140,7 +141,8 @@ export function parseDeck(value: unknown): Deck | null {
     !Array.isArray(value.slides) ||
     value.slides.length === 0 ||
     ("centerPreview" in value && typeof value.centerPreview !== "boolean") ||
-    ("frameLayout" in value && value.frameLayout !== "bottom" && value.frameLayout !== "left")
+    ("frameLayout" in value && value.frameLayout !== "bottom" && value.frameLayout !== "left") ||
+    ("defaultFontSize" in value && (typeof value.defaultFontSize !== "number" || !Number.isFinite(value.defaultFontSize)))
   ) {
     return null;
   }
@@ -180,7 +182,10 @@ export function parseDeck(value: unknown): Deck | null {
   const frameLayout = value.frameLayout === "bottom" || value.frameLayout === "left"
     ? value.frameLayout
     : DEFAULT_FRAME_LAYOUT;
-  return { version: 1, slides, activeId, theme, centerPreview: value.centerPreview === true, frameLayout };
+  const defaultFontSize = typeof value.defaultFontSize === "number"
+    ? clampFontSize(value.defaultFontSize)
+    : DEFAULT_FONT_SIZE;
+  return { version: 1, slides, activeId, theme, centerPreview: value.centerPreview === true, frameLayout, defaultFontSize };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
