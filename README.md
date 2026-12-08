@@ -12,34 +12,44 @@
 
 - Next.js 16, React 19, and TypeScript
 - Tailwind CSS 4, GSAP, and Lucide icons
-- React Markdown, Remark GFM, and Rehype for rendering, sanitization, and code highlighting
+- React Markdown, Remark GFM, Rehype, and Prettier for Markdown rendering, highlighting, sanitization, and formatting
 - JetBrainsMono Nerd Font and Catppuccin colors
 
 ## Features
 
-- Markdown editing, one-click formatting, and optional centered previews, including tables, task lists, and code blocks
-- Live frame thumbnails, drag-to-reorder, adjustable text sizes, and deletion with undo
-- Vertically scrolling left sidebar by default, with an optional bottom frame strip
-- Fullscreen presentation mode with keyboard navigation
-- Light, dark, and system themes
-- Automatic browser saving and JSON workspace import/export
-- Responsive layout, an animated logo loading screen, and reduced-motion support
+- Markdown editing and previews with tables, task lists, highlighted code, and formatting with undo
+- Live thumbnails, drag-to-reorder, and frame deletion with undo
+- Per-frame text sizing and a configurable default for new frames
+- Left or bottom frame layouts, optional centered previews, and light/dark/system themes
+- Fullscreen presentations with keyboard navigation
+- Automatic browser saving, JSON import/export, and reduced-motion support
 
 ## How to use
 
-1. Select a frame and choose **Edit** to write Markdown. Use **Format** to tidy the source; the confirmation alert offers **Undo** to restore it. Choose **Preview** to view it.
-2. Use **increase / decrease** in **Edit** or **Preview** to resize text, **New frame** to add a frame, and the thumbnail’s **Delete** control to delete it.
-3. Drag a frame to reorder it. On touch screens, drag its small handle; swipe elsewhere to scroll the cards. The order saves automatically. You can also focus a frame and press `Alt + ← / →` to move it, or `Alt + ↑ / ↓` in the left layout.
-4. Open **Settings** to change the theme, choose **Left** (default) or **Bottom** under **Frame layout**, turn on **Center preview** (off by default), or import/export your workspace. These preferences save automatically. Import replaces the current workspace after confirmation.
-5. Click the **Present fullscreen** projector beside Settings to show only the main view. Press `Esc` to return to the workspace.
+1. Select a frame and choose **Edit** to write Markdown or **Preview** to view it. **Format** tidies the Markdown.
+2. Use **New frame** to add a frame, drag to reorder, and the thumbnail’s **Delete** control to remove it with undo. On touch screens, drag the handle; swipe elsewhere to scroll. **− / +** adjusts text size in either mode.
+3. Open **Settings** to change the theme, switch from the default **Left** layout to **Bottom**, or enable **Center preview** (off by default). **Default font size** uses **− / +** to set new frames to 18–56 px, starting at 28 px; existing frames keep their size.
+4. Click **Present fullscreen** beside Settings to present only the main view. `Esc` returns to your previous edit/preview mode.
+5. Use Settings to export a JSON backup or import a workspace. Import replaces the current workspace after confirmation.
 
-**Shortcuts:** `Ctrl/⌘ + Enter` toggles edit/preview. `← / →` switches frames; `Ctrl + ←` jumps to the first frame and `Ctrl + →` to the last. The left layout also supports `↑ / ↓` and `Ctrl + ↑ / ↓`. Frame navigation works in preview when focus is outside the editor, preview content, settings, and dialogs.
+Frames and preferences save automatically in this browser and are included in JSON exports. They do not sync across devices.
 
-In fullscreen preview, `→` or a tap of `Ctrl` advances; `←` or `Shift + Ctrl` goes back. Ctrl taps act on release, so other Ctrl shortcuts still work. Frame navigation also works when preview content has focus. Empty frames stay in preview during presentation.
+### Shortcuts
 
-Workspaces stay in your browser and do not sync across devices. Export a JSON copy to back up or move your work.
+| Keys | Action |
+| --- | --- |
+| `Ctrl/⌘ + Enter` | Toggle edit/preview |
+| `← / →` | Previous/next frame in preview |
+| `Ctrl + ← / →` | First/last frame in preview |
+| `Alt + ← / →` | Move the focused frame earlier/later |
+| `Space` / `Shift + Space` | Next/previous frame in fullscreen preview |
+| `Esc` | Exit fullscreen or cancel a drag |
+
+The left layout also accepts `↑ / ↓`, including the `Ctrl` and `Alt` variants. Preview navigation skips the editor, settings, and dialogs; outside fullscreen, it also skips focused preview content.
 
 ## Run locally
+
+Use Node.js 24 and npm. From the project directory:
 
 ```sh
 npm install
@@ -53,4 +63,11 @@ For production:
 ```sh
 npm run build
 npm start
+```
+
+Run the tests and TypeScript checks:
+
+```sh
+npm test
+npm run typecheck
 ```
