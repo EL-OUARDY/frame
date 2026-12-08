@@ -34,7 +34,7 @@ export function createDeck(count: number): Deck {
 
 export function initialSlideCount(width: number, compact = false): number {
   if (!Number.isFinite(width)) return 1;
-  const addControlWidth = compact ? 96 : 112;
+  const addControlWidth = compact ? 146 : 172;
   const cardWidthWithGap = compact ? 158 : 188;
   return Math.max(1, Math.floor((width - addControlWidth) / cardWidthWithGap));
 }

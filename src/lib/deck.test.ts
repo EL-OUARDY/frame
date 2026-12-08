@@ -54,10 +54,10 @@ test("new decks always contain at least one slide", () => {
   assert.equal(createDeck(2.9).slides.length, 2);
 });
 
-test("initial desktop slide count fills available width without an arbitrary limit", () => {
+test("initial desktop slide count reserves a full-width add card without an arbitrary limit", () => {
   const examples = [
-    [0, 1], [315, 1], [487, 1], [488, 2], [1280, 6],
-    [1632, 8], [1856, 9], [4000, 20], [-100, 1], [Number.NaN, 1],
+    [0, 1], [315, 1], [547, 1], [548, 2], [1280, 5],
+    [1632, 7], [1856, 8], [1864, 9], [4000, 20], [-100, 1], [Number.NaN, 1],
     [Infinity, 1], [-Infinity, 1],
   ];
   for (const [width, expected] of examples) {
@@ -65,10 +65,10 @@ test("initial desktop slide count fills available width without an arbitrary lim
   }
 });
 
-test("initial compact slide count uses narrower cards and add control", () => {
+test("initial compact slide count reserves the same width for cards and add control", () => {
   const examples = [
-    [0, 1], [411, 1], [412, 2], [569, 2], [570, 3], [618, 3],
-    [1856, 11], [-100, 1], [Number.NaN, 1], [Infinity, 1], [-Infinity, 1],
+    [0, 1], [461, 1], [462, 2], [619, 2], [620, 3], [618, 2],
+    [1856, 10], [-100, 1], [Number.NaN, 1], [Infinity, 1], [-Infinity, 1],
   ];
   for (const [width, expected] of examples) {
     assert.equal(initialSlideCount(width, true), expected, `compact width ${width}`);
