@@ -83,6 +83,11 @@ export function FrameWorkspace() {
   }, [deleted]);
 
   useEffect(() => {
+    if (active && !active.content.trim()) setMode(activeIndex === 0 ? "preview" : "edit");
+    // Only a selection change chooses a mode; clearing text while editing must not.
+  }, [active?.id, activeIndex]);
+
+  useEffect(() => {
     if (!deck || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animation = gsap.fromTo(contentRef.current, { opacity: 0, y: 9 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", clearProps: "all" });
     return () => { animation.revert(); };
@@ -94,7 +99,7 @@ export function FrameWorkspace() {
       const card = Array.from(stripRef.current?.querySelectorAll<HTMLElement>("[data-slide-id]") ?? []).find((item) => item.dataset.slideId === active.id);
       card?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest", inline: "nearest" });
       if (focusSelectedRef.current) {
-        card?.querySelector<HTMLButtonElement>(".slide-select")?.focus({ preventScroll: true });
+        if (mode !== "edit") card?.querySelector<HTMLButtonElement>(".slide-select")?.focus({ preventScroll: true });
         focusSelectedRef.current = false;
       }
     }
@@ -103,6 +108,13 @@ export function FrameWorkspace() {
   const mutate = useCallback((operation: (current: Deck) => Deck) => {
     setDeck((current) => current ? operation(current) : current);
   }, []);
+
+  const selectFrame = useCallback((id: string) => {
+    const index = deck?.slides.findIndex((slide) => slide.id === id) ?? -1;
+    if (!deck || index < 0) return;
+    if (!deck.slides[index].content.trim()) setMode(index === 0 ? "preview" : "edit");
+    mutate((current) => selectSlide(current, id));
+  }, [deck, mutate]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -118,16 +130,15 @@ export function FrameWorkspace() {
       if (mode === "preview" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
         event.preventDefault();
         focusSelectedRef.current = !!target.closest(".slide-select");
-        mutate((current) => {
-          const index = current.slides.findIndex((slide) => slide.id === current.activeId);
-          const next = Math.max(0, Math.min(current.slides.length - 1, index + (event.key === "ArrowRight" ? 1 : -1)));
-          return selectSlide(current, current.slides[next].id);
-        });
+        if (deck) {
+          const next = Math.max(0, Math.min(deck.slides.length - 1, activeIndex + (event.key === "ArrowRight" ? 1 : -1)));
+          selectFrame(deck.slides[next].id);
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, mutate, themeOpen]);
+  }, [mode, deck, activeIndex, selectFrame, themeOpen]);
 
   const changeTheme = (theme: Theme) => { mutate((current) => ({ ...current, theme })); setThemeOpen(false); };
   const addFrame = () => { mutate(addSlide); setMode("edit"); };
@@ -183,7 +194,7 @@ export function FrameWorkspace() {
           <div className="stage-content" ref={contentRef}>
             {mode === "edit" ? <div className="editor-wrap">
               <textarea ref={editorRef} className="markdown-editor" aria-label="Frame Markdown" placeholder={"# Your next big idea\n\nStart with a thought. Make it yours."} value={active?.content ?? ""} onChange={(event) => { const content = event.target.value; if (active) mutate((current) => updateSlide(current, active.id, { content })); }} spellCheck={false} style={{ fontSize: `${active?.fontSize ?? 28}px` }} />
-            </div> : hasContent ? <div className="preview-scroll" key={active?.id} tabIndex={0} aria-label="Frame preview"><div className="preview-content" style={{ "--slide-font-size": `${active?.fontSize ?? 28}px` } as CSSProperties}><Markdown content={active?.content ?? ""} /></div></div> : <div className="empty-canvas">
+            </div> : hasContent || activeIndex > 0 ? <div className="preview-scroll" key={active?.id} tabIndex={0} aria-label="Frame preview"><div className="preview-content" style={{ "--slide-font-size": `${active?.fontSize ?? 28}px` } as CSSProperties}><Markdown content={active?.content ?? ""} /></div></div> : <div className="empty-canvas">
               <div className="empty-symbol"><FrameMark /></div>
               <p className="empty-eyebrow">A BLANK FRAME. A FRESH START.</p>
               <h1>Give your ideas<br /><span>a little space.</span></h1>
@@ -193,7 +204,7 @@ export function FrameWorkspace() {
           </div>
 
           <div className="stage-bottom-bar flex items-center justify-between">
-            <span className="stage-caption">{mode === "edit" ? <><span className="markdown-badge">M↓</span>Markdown supported</> : hasContent ? "Preview" : "Your frame is ready when you are."}</span>
+            <span className="stage-caption">{mode === "edit" ? <><span className="markdown-badge">M↓</span>Markdown supported</> : hasContent || activeIndex > 0 ? "Preview" : "Your frame is ready when you are."}</span>
             {mode === "edit" ? <div className="font-controls" role="group" aria-label="Text size">
               <button aria-label="Decrease text size" title="Decrease text size" disabled={!active || active.fontSize <= MIN_FONT_SIZE} onClick={() => active && mutate((current) => updateSlide(current, active.id, { fontSize: active.fontSize - 2 }))}><Minus size={15} /></button>
               <output aria-label="Font size">{active?.fontSize ?? 28}<span>px</span></output>
@@ -209,7 +220,7 @@ export function FrameWorkspace() {
             {(deck?.slides ?? []).map((slide, index) => <div className={`slide-card ${slide.id === active?.id ? "is-active" : ""}`} key={slide.id} data-slide-id={slide.id}>
               <div className="thumbnail-content" aria-hidden="true" inert>{slide.content.trim() ? <Markdown content={slide.content} thumbnail /> : <span className="thumbnail-empty"><Plus size={18} strokeWidth={1} /><span>Empty frame</span></span>}</div>
               <div className="card-footer" aria-hidden="true"><span>{number(index + 1)}</span><span className="active-indicator">{slide.id === active?.id ? "CURRENT" : ""}</span></div>
-              <button className="slide-select" onClick={() => mutate((current) => selectSlide(current, slide.id))} aria-label={`Select frame ${index + 1}${slide.content.trim() ? `: ${slide.content.replace(/[#*_`>]/g, "").split("\n")[0].slice(0, 60)}` : ": Empty frame"}`} aria-current={slide.id === active?.id ? "true" : undefined} />
+              <button className="slide-select" onClick={() => selectFrame(slide.id)} aria-label={`Select frame ${index + 1}${slide.content.trim() ? `: ${slide.content.replace(/[#*_`>]/g, "").split("\n")[0].slice(0, 60)}` : ": Empty frame"}`} aria-current={slide.id === active?.id ? "true" : undefined} />
               <button className="delete-frame" aria-label={`Delete frame ${index + 1}`} title={`Delete frame ${index + 1}`} onClick={() => deleteFrame(slide.id, index)}><X size={12} /></button>
             </div>)}
             {!deck && Array.from({ length: 6 }, (_, index) => <div className="slide-card skeleton-card" key={index} />)}
