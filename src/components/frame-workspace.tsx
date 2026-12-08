@@ -231,7 +231,6 @@ export function FrameWorkspace() {
               </div>
             </div>
           </div>
-          <span className="canvas-corner corner-tl" /><span className="canvas-corner corner-tr" /><span className="canvas-corner corner-bl" /><span className="canvas-corner corner-br" />
         </section>
 
         <section className="filmstrip-region" aria-label="Your frames">

@@ -118,8 +118,6 @@ button:disabled { cursor: default; opacity: .4; }
 .markdown-badge { color: var(--subtext); font-size: 10px; padding: 0 3px; border: 1px solid var(--surface-1); border-radius: 3px; line-height: 15px; }
 .stage-counter { font-size: 11px; letter-spacing: 1px; color: var(--subtext); }
 .stage-counter span { color: var(--overlay); padding: 0 3px; }
-.canvas-corner { position: absolute; width: 5px; height: 5px; background: var(--surface-1); border-radius: 1px; pointer-events: none; }
-.corner-tl { top: 10px; left: 10px; }.corner-tr { top: 10px; right: 10px; }.corner-bl { bottom: 10px; left: 10px; }.corner-br { bottom: 10px; right: 10px; }
 .editor-wrap { width: 100%; display: flex; padding: 30px clamp(24px, 5vw, 80px) 12px; }
 .markdown-editor { resize: none; width: 100%; height: 100%; padding: 5px 15px 20px 0; border: 0; border-radius: 0; background: transparent; color: var(--text); line-height: 1.7; letter-spacing: -.7px; caret-color: var(--accent); overflow: auto; }
 .markdown-editor::placeholder { color: var(--overlay); opacity: .75; }
