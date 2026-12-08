@@ -1,4 +1,5 @@
 export type Theme = "dark" | "light" | "system";
+export type FrameLayout = "bottom" | "left";
 
 export type Slide = {
   id: string;
@@ -12,6 +13,7 @@ export type Deck = {
   activeId: string;
   theme: Theme;
   centerPreview: boolean;
+  frameLayout: FrameLayout;
 };
 
 export const DEFAULT_FONT_SIZE = 28;
@@ -30,7 +32,7 @@ function blankSlide(): Slide {
 export function createDeck(count: number): Deck {
   const length = Number.isFinite(count) ? Math.max(1, Math.floor(count)) : 1;
   const slides = Array.from({ length }, blankSlide);
-  return { version: 1, slides, activeId: slides[0].id, theme: "system", centerPreview: false };
+  return { version: 1, slides, activeId: slides[0].id, theme: "system", centerPreview: false, frameLayout: "bottom" };
 }
 
 export function initialSlideCount(width: number, compact = false): number {
@@ -136,7 +138,8 @@ export function parseDeck(value: unknown): Deck | null {
     value.version !== 1 ||
     !Array.isArray(value.slides) ||
     value.slides.length === 0 ||
-    ("centerPreview" in value && typeof value.centerPreview !== "boolean")
+    ("centerPreview" in value && typeof value.centerPreview !== "boolean") ||
+    ("frameLayout" in value && value.frameLayout !== "bottom" && value.frameLayout !== "left")
   ) {
     return null;
   }
@@ -173,7 +176,7 @@ export function parseDeck(value: unknown): Deck | null {
     value.theme === "system"
       ? value.theme
       : "system";
-  return { version: 1, slides, activeId, theme, centerPreview: value.centerPreview === true };
+  return { version: 1, slides, activeId, theme, centerPreview: value.centerPreview === true, frameLayout: value.frameLayout === "left" ? "left" : "bottom" };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

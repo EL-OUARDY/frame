@@ -2,17 +2,20 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 
+type Axis = "horizontal" | "vertical";
+
 type Drag = {
   id: string;
   beforeId: string | null;
   afterId: string | null;
-  offsetX: number;
+  offset: number;
 };
 
 type Gesture = {
   id: string;
   pointerId: number;
   button: HTMLButtonElement;
+  axis: Axis;
   startX: number;
   startY: number;
   startScroll: number;
@@ -26,6 +29,7 @@ export function useFrameReorder(
   stripRef: RefObject<HTMLDivElement | null>,
   onMove: (id: string, toIndex: number) => void,
   orderKey: string,
+  axis: Axis = "horizontal",
 ) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const gestureRef = useRef<Gesture | null>(null);
@@ -57,10 +61,12 @@ export function useFrameReorder(
     if (fromIndex < 0) return null;
     const remaining = cards.filter((card) => card.dataset.slideId !== gesture.id);
     const bounds = strip.getBoundingClientRect();
+    const horizontal = gesture.axis === "horizontal";
+    const pointer = horizontal ? gesture.x : gesture.y;
     const inside = gesture.x >= bounds.left && gesture.x <= bounds.right && gesture.y >= bounds.top && gesture.y <= bounds.bottom;
     const nextIndex = remaining.findIndex((card) => {
       const rect = card.getBoundingClientRect();
-      return gesture.x < rect.left + rect.width / 2;
+      return pointer < (horizontal ? rect.left + rect.width / 2 : rect.top + rect.height / 2);
     });
     const toIndex = nextIndex < 0 ? remaining.length : nextIndex;
     return {
@@ -71,7 +77,7 @@ export function useFrameReorder(
         id: gesture.id,
         beforeId: inside ? remaining[toIndex]?.dataset.slideId ?? null : null,
         afterId: inside && toIndex === remaining.length ? remaining[toIndex - 1]?.dataset.slideId ?? null : null,
-        offsetX: gesture.x - gesture.startX + strip.scrollLeft - gesture.startScroll,
+        offset: pointer - (horizontal ? gesture.startX : gesture.startY) + (horizontal ? strip.scrollLeft : strip.scrollTop) - gesture.startScroll,
       },
     };
   }, [stripRef]);
@@ -79,24 +85,29 @@ export function useFrameReorder(
   const publish = useCallback((gesture: Gesture) => {
     const next = position(gesture);
     if (!next) { cancel(); return; }
-    setDrag((current) => current && current.id === next.drag.id && current.beforeId === next.drag.beforeId && current.afterId === next.drag.afterId && current.offsetX === next.drag.offsetX ? current : next.drag);
+    setDrag((current) => current && current.id === next.drag.id && current.beforeId === next.drag.beforeId && current.afterId === next.drag.afterId && current.offset === next.drag.offset ? current : next.drag);
   }, [cancel, position]);
 
   const startScrolling = useCallback((gesture: Gesture) => {
     let previousTime: number | undefined;
+    const horizontal = gesture.axis === "horizontal";
+    const scrollPosition = horizontal ? "scrollLeft" : "scrollTop";
     const tick = (time: number) => {
       if (gestureRef.current !== gesture) return;
       const strip = stripRef.current;
       if (!strip) { cancel(); return; }
       const bounds = strip.getBoundingClientRect();
-      const edge = Math.min(48, bounds.width / 4);
+      const edge = Math.min(48, (horizontal ? bounds.width : bounds.height) / 4);
+      const start = horizontal ? bounds.left : bounds.top;
+      const end = horizontal ? bounds.right : bounds.bottom;
+      const pointer = horizontal ? gesture.x : gesture.y;
       const inside = gesture.y >= bounds.top && gesture.y <= bounds.bottom && gesture.x >= bounds.left && gesture.x <= bounds.right;
-      const direction = !inside ? 0 : gesture.x < bounds.left + edge
-        ? -Math.min(1, (bounds.left + edge - gesture.x) / edge)
-        : gesture.x > bounds.right - edge ? Math.min(1, (gesture.x - bounds.right + edge) / edge) : 0;
+      const direction = !inside ? 0 : pointer < start + edge
+        ? -Math.min(1, (start + edge - pointer) / edge)
+        : pointer > end - edge ? Math.min(1, (pointer - end + edge) / edge) : 0;
       const elapsed = previousTime === undefined ? 16 : Math.min(32, time - previousTime);
       previousTime = time;
-      if (direction) strip.scrollLeft += direction * elapsed * 0.6;
+      if (direction) strip[scrollPosition] += direction * elapsed * 0.6;
       publish(gesture);
       if (gestureRef.current === gesture) gesture.frame = requestAnimationFrame(tick);
     };
@@ -112,16 +123,17 @@ export function useFrameReorder(
       id,
       pointerId: event.pointerId,
       button: event.currentTarget,
+      axis,
       startX: event.clientX,
       startY: event.clientY,
-      startScroll: strip.scrollLeft,
+      startScroll: axis === "horizontal" ? strip.scrollLeft : strip.scrollTop,
       x: event.clientX,
       y: event.clientY,
       active: false,
       frame: 0,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
-  }, [clearClickSuppression, stripRef]);
+  }, [axis, clearClickSuppression, stripRef]);
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const gesture = gestureRef.current;
@@ -159,7 +171,7 @@ export function useFrameReorder(
     clearClickSuppression();
   }, [clearClickSuppression]);
 
-  useLayoutEffect(() => { cancel(); }, [cancel, orderKey]);
+  useLayoutEffect(() => { cancel(); }, [axis, cancel, orderKey]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

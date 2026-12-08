@@ -14,6 +14,7 @@ function fixture(): Deck {
     activeId: "notes",
     theme: "light",
     centerPreview: false,
+    frameLayout: "bottom",
   };
 }
 
@@ -29,15 +30,34 @@ test("workspace export is readable JSON with all metadata and a trailing newline
 test("workspace export and import preserve Unicode, multiline markdown, order, and all settings", () => {
   for (const theme of ["dark", "light", "system"] as const) {
     for (const centerPreview of [false, true]) {
-      const original = { ...fixture(), theme, centerPreview };
-      assert.deepEqual(parseWorkspaceFile(serializeWorkspace(original)), original);
+      for (const frameLayout of ["bottom", "left"] as const) {
+        const original = { ...fixture(), theme, centerPreview, frameLayout };
+        assert.deepEqual(parseWorkspaceFile(serializeWorkspace(original)), original);
+      }
     }
   }
 });
 
-test("legacy workspace imports default preview centering off", () => {
-  const { centerPreview: _centerPreview, ...legacy } = fixture();
+test("legacy workspace imports default preview centering off and frame layout to bottom", () => {
+  const { centerPreview: _centerPreview, frameLayout: _frameLayout, ...legacy } = fixture();
   assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), fixture());
+});
+
+test("workspace imports missing frame layout preserve preview centering", () => {
+  for (const centerPreview of [false, true]) {
+    const original = { ...fixture(), centerPreview };
+    const { frameLayout: _frameLayout, ...legacy } = original;
+    assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), original);
+  }
+});
+
+test("workspace imports reject malformed provided frame layout settings", () => {
+  for (const frameLayout of [null, false, true, 0, "", "top", "BOTTOM", [], {}]) {
+    assert.throws(() => parseWorkspaceFile(JSON.stringify({ ...fixture(), frameLayout })), {
+      name: "Error",
+      message: /valid.*workspace/i,
+    });
+  }
 });
 
 test("workspace imports reject malformed provided preview centering settings", () => {
@@ -60,6 +80,7 @@ test("workspace files preserve many slides and long content without truncation",
     activeId: "slide-99",
     theme: "system",
     centerPreview: false,
+    frameLayout: "bottom",
   };
   const restored = parseWorkspaceFile(serializeWorkspace(original));
   assert.equal(restored.slides.length, 100);

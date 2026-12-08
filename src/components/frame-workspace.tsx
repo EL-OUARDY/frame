@@ -38,6 +38,7 @@ export function FrameWorkspace() {
   const focusReadyRef = useRef(false);
   const activeIndex = deck ? Math.max(0, deck.slides.findIndex((slide) => slide.id === deck.activeId)) : 0;
   const active = deck?.slides[activeIndex];
+  const verticalFrames = deck?.frameLayout === "left";
   const hasContent = !!active?.content.trim();
   const count = deck?.slides.length ?? 6;
   const number = (value: number) => String(value).padStart(2, "0");
@@ -104,25 +105,30 @@ export function FrameWorkspace() {
   useEffect(() => {
     const firstReveal = !focusReadyRef.current;
     if (mode === "edit" && loadingPhase === "ready") editorRef.current?.focus({ preventScroll: firstReveal });
-    if (active) {
+    if (active && focusSelectedRef.current && loadingPhase === "ready") {
       const strip = stripRef.current;
       const card = Array.from(strip?.querySelectorAll<HTMLElement>("[data-slide-id]") ?? []).find((item) => item.dataset.slideId === active.id);
-      if (card && strip && (loadingPhase !== "ready" || firstReveal)) {
-        // Restore the filmstrip position without scrolling the whole page.
-        const bounds = strip.getBoundingClientRect();
-        const selected = card.getBoundingClientRect();
-        if (selected.left < bounds.left + 2) strip.scrollLeft += selected.left - bounds.left - 2;
-        else if (selected.right > bounds.right - 2) strip.scrollLeft += selected.right - bounds.right + 2;
-      } else {
-        card?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest", inline: "nearest" });
-      }
-      if (focusSelectedRef.current && loadingPhase === "ready") {
-        if (mode !== "edit") card?.querySelector<HTMLButtonElement>(".slide-select")?.focus({ preventScroll: true });
-        focusSelectedRef.current = false;
-      }
+      if (mode !== "edit") card?.querySelector<HTMLButtonElement>(".slide-select")?.focus({ preventScroll: true });
+      focusSelectedRef.current = false;
     }
     if (loadingPhase === "ready") focusReadyRef.current = true;
   }, [active?.id, mode, loadingPhase]);
+
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    const card = Array.from(strip?.querySelectorAll<HTMLElement>("[data-slide-id]") ?? []).find((item) => item.dataset.slideId === active?.id);
+    if (!strip || !card) return;
+    // Scroll only the cards, including after restoring or changing the layout.
+    if (verticalFrames) strip.scrollLeft = 0;
+    else strip.scrollTop = 0;
+    const bounds = strip.getBoundingClientRect();
+    const selected = card.getBoundingClientRect();
+    const start = verticalFrames ? selected.top - bounds.top : selected.left - bounds.left;
+    const end = verticalFrames ? selected.bottom - bounds.bottom : selected.right - bounds.right;
+    const offset = start < 2 ? start - 2 : end > -2 ? end + 2 : 0;
+    const behavior = loadingPhase !== "ready" || !focusReadyRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    strip.scrollBy({ [verticalFrames ? "top" : "left"]: offset, behavior });
+  }, [active?.id, mode, loadingPhase, verticalFrames]);
 
   const mutate = useCallback((operation: (current: Deck) => Deck) => {
     setDeck((current) => current ? operation(current) : current);
@@ -138,12 +144,13 @@ export function FrameWorkspace() {
     mutate((current) => moveSlide(current, id, toIndex));
     setReorderMessage(`Frame moved to position ${toIndex + 1}.`);
   }, [mutate]);
-  const reorder = useFrameReorder(stripRef, reorderFrame, JSON.stringify(deck?.slides.map((slide) => slide.id) ?? []));
+  const reorder = useFrameReorder(stripRef, reorderFrame, JSON.stringify(deck?.slides.map((slide) => slide.id) ?? []), verticalFrames ? "vertical" : "horizontal");
   const reorderWithKeyboard = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
-    if (!deck || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    const keys = verticalFrames ? ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"];
+    if (!deck || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !keys.includes(event.key)) return;
     event.preventDefault();
     const index = deck.slides.findIndex((slide) => slide.id === id);
-    const next = index + (event.key === "ArrowLeft" ? -1 : 1);
+    const next = index + (["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1);
     if (index >= 0 && next >= 0 && next < deck.slides.length) {
       const trigger = event.currentTarget;
       reorderFrame(id, next);
@@ -174,20 +181,21 @@ export function FrameWorkspace() {
       if (target.closest("textarea, input, select, [contenteditable=true]")) return;
       if (event.altKey || event.metaKey || event.shiftKey) return;
       if (target.closest(".preview-scroll")) return;
-      if (mode === "preview" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      if (mode === "preview" && (["ArrowLeft", "ArrowRight"].includes(event.key) || verticalFrames && ["ArrowUp", "ArrowDown"].includes(event.key))) {
         event.preventDefault();
         focusSelectedRef.current = !!target.closest(".slide-select");
         if (deck) {
+          const backwards = ["ArrowLeft", "ArrowUp"].includes(event.key);
           const next = event.ctrlKey
-            ? (event.key === "ArrowLeft" ? 0 : deck.slides.length - 1)
-            : Math.max(0, Math.min(deck.slides.length - 1, activeIndex + (event.key === "ArrowRight" ? 1 : -1)));
+            ? (backwards ? 0 : deck.slides.length - 1)
+            : Math.max(0, Math.min(deck.slides.length - 1, activeIndex + (backwards ? -1 : 1)));
           selectFrame(deck.slides[next].id);
         }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, deck, activeIndex, selectFrame, loadingPhase]);
+  }, [mode, deck, activeIndex, selectFrame, loadingPhase, verticalFrames]);
 
   const changeTheme = (theme: Theme) => { mutate((current) => ({ ...current, theme })); };
   const importWorkspace = (next: Deck) => {
@@ -214,7 +222,7 @@ export function FrameWorkspace() {
 
   return (
     <div className="workspace-shell" data-loading-phase={loadingPhase} aria-busy={loadingPhase !== "ready"}>
-    <div className="workspace workspace-content" inert={loadingPhase !== "ready"} aria-hidden={loadingPhase !== "ready"}>
+    <div className="workspace workspace-content" data-frame-layout={deck?.frameLayout ?? "bottom"} inert={loadingPhase !== "ready"} aria-hidden={loadingPhase !== "ready"}>
       <header className="app-header flex items-center justify-between">
         <div className="brand-group flex items-center">
           <a className="brand flex items-center" href="/" aria-label="Frame home"><FrameMark small /><span>frame<span className="brand-dot">.</span></span></a>
@@ -225,7 +233,7 @@ export function FrameWorkspace() {
           <span className={`save-status ${saveError ? "save-error" : ""}`} role="status">
             {saveError ? "Not saved · storage unavailable" : <><Check size={13} strokeWidth={1.8} /><span>Saved on this device</span></>}
           </span>
-          <WorkspaceMenu deck={deck} onImport={importWorkspace} onThemeChange={changeTheme} onCenterPreviewChange={(centerPreview) => mutate((current) => ({ ...current, centerPreview }))} />
+          <WorkspaceMenu deck={deck} onImport={importWorkspace} onThemeChange={changeTheme} onCenterPreviewChange={(centerPreview) => mutate((current) => ({ ...current, centerPreview }))} onFrameLayoutChange={(frameLayout) => mutate((current) => ({ ...current, frameLayout }))} />
         </div>
       </header>
 
@@ -267,15 +275,15 @@ export function FrameWorkspace() {
         </section>
 
         <section className="filmstrip-region" aria-label="Your frames">
-          <div className="filmstrip-heading flex items-center justify-between"><h2>YOUR FRAMES <span>{number(count)}</span></h2><span className="filmstrip-hint">Select to switch · Drag to reorder</span></div>
-          <p className="sr-only" id="frame-reorder-help">Drag a frame or its handle to reorder. You can also focus a frame and press Alt + Left or Right. Press Escape to cancel a drag.</p>
+          <div className="filmstrip-heading flex items-center justify-between"><h2>{verticalFrames ? "FRAMES" : "YOUR FRAMES"} <span>{number(count)}</span></h2><span className="filmstrip-hint">Select to switch · Drag to reorder</span></div>
+          <p className="sr-only" id="frame-reorder-help">Drag a frame or its handle to reorder. You can also focus a frame and press Alt + {verticalFrames ? "Up or Down" : "Left or Right"}. Press Escape to cancel a drag.</p>
           <div className="sr-only" role="status" aria-live="polite">{reorderMessage}</div>
           <div className={`filmstrip${reorder.drag ? " is-reordering" : ""}`} ref={stripRef} onPointerMove={reorder.onPointerMove} onPointerUp={reorder.onPointerUp} onPointerCancel={reorder.onPointerCancel} onLostPointerCapture={reorder.onLostPointerCapture} onClickCapture={reorder.onClickCapture}>
-            {(deck?.slides ?? []).map((slide, index) => <div className={`slide-card ${slide.id === active?.id ? "is-active" : ""}${reorder.drag?.id === slide.id ? " is-dragging" : ""}${reorder.drag?.beforeId === slide.id ? " drop-before" : ""}${reorder.drag?.afterId === slide.id ? " drop-after" : ""}`} key={slide.id} data-slide-id={slide.id} style={reorder.drag?.id === slide.id ? { "--drag-offset": `${reorder.drag.offsetX}px` } as CSSProperties : undefined}>
+            {(deck?.slides ?? []).map((slide, index) => <div className={`slide-card ${slide.id === active?.id ? "is-active" : ""}${reorder.drag?.id === slide.id ? " is-dragging" : ""}${reorder.drag?.beforeId === slide.id ? " drop-before" : ""}${reorder.drag?.afterId === slide.id ? " drop-after" : ""}`} key={slide.id} data-slide-id={slide.id} style={reorder.drag?.id === slide.id ? { "--drag-offset": `${reorder.drag.offset}px` } as CSSProperties : undefined}>
               <div className="thumbnail-content" aria-hidden="true" inert>{slide.content.trim() ? <Markdown content={slide.content} thumbnail /> : <span className="thumbnail-empty"><Plus size={18} strokeWidth={1} /><span>Empty frame</span></span>}</div>
               <div className="card-footer" aria-hidden="true"><span>{number(index + 1)}</span><span className="active-indicator">{slide.id === active?.id ? "CURRENT" : ""}</span></div>
               <button className="slide-select" onClick={() => selectFrame(slide.id)} onPointerDown={(event) => reorder.onPointerDown(event, slide.id)} onKeyDown={(event) => reorderWithKeyboard(event, slide.id)} aria-describedby="frame-reorder-help" aria-label={`Select frame ${index + 1}${slide.content.trim() ? `: ${slide.content.replace(/[#*_`>]/g, "").split("\n")[0].slice(0, 60)}` : ": Empty frame"}`} aria-current={slide.id === active?.id ? "true" : undefined} />
-              <button className="drag-frame" aria-label={`Move frame ${index + 1}`} aria-describedby="frame-reorder-help" title="Drag to reorder · Alt + ← / →" disabled={count < 2} onPointerDown={(event) => reorder.onPointerDown(event, slide.id, true)} onKeyDown={(event) => reorderWithKeyboard(event, slide.id)}><GripVertical size={15} /></button>
+              <button className="drag-frame" aria-label={`Move frame ${index + 1}`} aria-describedby="frame-reorder-help" title={`Drag to reorder · Alt + ${verticalFrames ? "↑ / ↓" : "← / →"}`} disabled={count < 2} onPointerDown={(event) => reorder.onPointerDown(event, slide.id, true)} onKeyDown={(event) => reorderWithKeyboard(event, slide.id)}><GripVertical size={15} /></button>
               <button className="delete-frame" aria-label={`Delete frame ${index + 1}`} title={`Delete frame ${index + 1}`} onClick={() => deleteFrame(slide.id, index)}><X size={12} /></button>
             </div>)}
             {!deck && Array.from({ length: 6 }, (_, index) => <div className="slide-card skeleton-card" key={index} />)}
@@ -284,7 +292,7 @@ export function FrameWorkspace() {
         </section>
       </main>
 
-      <footer className="app-footer flex items-center justify-between"><span>Markdown workspace<span className="footer-dot">.</span></span><span className="keyboard-hint"><kbd>ctrl / ⌘</kbd><kbd>↵</kbd><span>to {mode === "edit" ? "preview" : "edit"}</span><i /><kbd>←</kbd><kbd>→</kbd><span>to navigate</span></span></footer>
+      <footer className="app-footer flex items-center justify-between"><span>Markdown workspace<span className="footer-dot">.</span></span><span className="keyboard-hint"><kbd>ctrl / ⌘</kbd><kbd>↵</kbd><span>to {mode === "edit" ? "preview" : "edit"}</span><i /><kbd>{verticalFrames ? "↑" : "←"}</kbd><kbd>{verticalFrames ? "↓" : "→"}</kbd><span>to navigate</span></span></footer>
       {deleted ? <div className="undo-toast" role="status"><span>{deleted.label}</span><button onClick={undoDelete}>Undo</button><button aria-label="Dismiss notification" onClick={() => setDeleted(null)}><X size={14} /></button></div>
         : !formatting.isFormatting && formatting.feedback.message && <div className={`undo-toast${formatting.feedback.error ? " is-error" : ""}`} role="status"><span>{formatting.feedback.message}</span>{formatting.canUndo && <button aria-label="Undo formatting" onClick={formatting.undo}>Undo</button>}<button aria-label="Dismiss notification" onClick={formatting.dismissFeedback}><X size={14} /></button></div>}
     </div>
