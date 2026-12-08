@@ -41,7 +41,7 @@ test("new decks contain distinct blank slides and select the first", () => {
   assert.equal(deck.version, 1);
   assert.equal(deck.theme, "system");
   assert.equal(deck.centerPreview, false);
-  assert.equal(deck.frameLayout, "bottom");
+  assert.equal(deck.frameLayout, "left");
   assert.equal(deck.slides.length, 3);
   assert.equal(new Set(deck.slides.map((slide) => slide.id)).size, 3);
   assert.equal(deck.activeId, deck.slides[0].id);
@@ -387,9 +387,9 @@ test("saved decks preserve frame layout and preview centering preferences throug
   }
 });
 
-test("legacy saved decks default view settings without changing stored data", () => {
+test("legacy saved decks default to left layout without changing stored data", () => {
   const { centerPreview: _centerPreview, frameLayout: _frameLayout, ...legacy } = fixture();
-  assert.deepEqual(parseDeck(legacy), { ...legacy, centerPreview: false, frameLayout: "bottom" });
+  assert.deepEqual(parseDeck(legacy), { ...legacy, centerPreview: false, frameLayout: "left" });
   assert.equal("centerPreview" in legacy, false);
   assert.equal("frameLayout" in legacy, false);
 });
@@ -397,7 +397,7 @@ test("legacy saved decks default view settings without changing stored data", ()
 test("saved decks missing frame layout keep their preview centering preference", () => {
   for (const centerPreview of [false, true]) {
     const { frameLayout: _frameLayout, ...legacy } = { ...fixture(), centerPreview };
-    assert.deepEqual(parseDeck(legacy), { ...legacy, frameLayout: "bottom" });
+    assert.deepEqual(parseDeck(legacy), { ...legacy, frameLayout: "left" });
   }
 });
 

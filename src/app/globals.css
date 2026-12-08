@@ -67,6 +67,7 @@ button:disabled { cursor: default; opacity: .4; }
 .brand-divider { height: 20px; width: 1px; background: var(--surface); }
 .brand-tagline { font-size: 12px; color: var(--muted); letter-spacing: -.25px; }
 .header-actions { gap: 25px; }
+.workspace-actions { display: flex; align-items: center; gap: 4px; }
 .save-status { font-size: 11px; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .save-status svg { color: var(--green); }
 .save-error { color: var(--peach); }
@@ -131,6 +132,8 @@ button:disabled { cursor: default; opacity: .4; }
 .mode-switch button:hover { color: var(--text); }
 .mode-switch button.active { background: var(--surface); color: var(--accent); box-shadow: 0 1px 4px var(--shadow); }
 .stage-content { flex: 1; min-height: 0; display: flex; position: relative; }
+.stage:fullscreen { width: 100vw; height: 100dvh; min-height: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--base); }
+.stage:fullscreen .stage-topbar, .stage:fullscreen .stage-bottom-bar { display: none; }
 .empty-canvas { margin: auto; padding: 26px 24px; text-align: center; }
 .empty-symbol { margin: 0 auto 22px; width: 60px; height: 60px; display: grid; place-items: center; border: 1px solid var(--accent-border); border-radius: 17px; background: var(--accent-soft); transform: rotate(-7deg); }
 .empty-symbol .frame-mark { transform: rotate(7deg); width: 29px; height: 29px; }

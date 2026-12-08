@@ -38,16 +38,16 @@ test("workspace export and import preserve Unicode, multiline markdown, order, a
   }
 });
 
-test("legacy workspace imports default preview centering off and frame layout to bottom", () => {
+test("legacy workspace imports default preview centering off and frame layout to left", () => {
   const { centerPreview: _centerPreview, frameLayout: _frameLayout, ...legacy } = fixture();
-  assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), fixture());
+  assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), { ...fixture(), frameLayout: "left" });
 });
 
 test("workspace imports missing frame layout preserve preview centering", () => {
   for (const centerPreview of [false, true]) {
     const original = { ...fixture(), centerPreview };
     const { frameLayout: _frameLayout, ...legacy } = original;
-    assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), original);
+    assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), { ...original, frameLayout: "left" });
   }
 });
 

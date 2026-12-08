@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { AlignCenter, Download, FileJson, LoaderCircle, Monitor, Moon, PanelBottom, PanelLeft, Settings2, Sun, Upload, X } from "lucide-react";
-import type { Deck, FrameLayout, Theme } from "@/lib/deck";
+import { DEFAULT_FRAME_LAYOUT, type Deck, type FrameLayout, type Theme } from "@/lib/deck";
 import { parseWorkspaceFile, serializeWorkspace } from "@/lib/workspace-file";
 import { WorkspaceToast } from "./workspace-toast";
 
@@ -151,7 +151,7 @@ export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewCh
         <div className="workspace-menu-appearance">
           <p className="workspace-menu-label">FRAME LAYOUT</p>
           <div className="workspace-theme-options workspace-layout-options" role="group" aria-label="Frame layout">
-            {layouts.map(({ value, label, icon: Icon }) => <button key={value} className="workspace-theme-option" disabled={!deck} aria-label={`${label} frame layout`} aria-pressed={(deck?.frameLayout ?? "bottom") === value} onClick={() => { onFrameLayoutChange(value); closeMenu(); }}><Icon size={18} /><span>{label}</span></button>)}
+            {layouts.map(({ value, label, icon: Icon }) => <button key={value} className="workspace-theme-option" disabled={!deck} aria-label={`${label} frame layout`} aria-pressed={(deck?.frameLayout ?? DEFAULT_FRAME_LAYOUT) === value} onClick={() => { onFrameLayoutChange(value); closeMenu(); }}><Icon size={18} /><span>{label}</span></button>)}
           </div>
         </div>
         <div className="workspace-menu-appearance">

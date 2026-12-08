@@ -17,6 +17,7 @@ export type Deck = {
 };
 
 export const DEFAULT_FONT_SIZE = 28;
+export const DEFAULT_FRAME_LAYOUT: FrameLayout = "left";
 export const MIN_FONT_SIZE = 18;
 export const MAX_FONT_SIZE = 56;
 export const STORAGE_KEY = "frame.workspace";
@@ -32,7 +33,7 @@ function blankSlide(): Slide {
 export function createDeck(count: number): Deck {
   const length = Number.isFinite(count) ? Math.max(1, Math.floor(count)) : 1;
   const slides = Array.from({ length }, blankSlide);
-  return { version: 1, slides, activeId: slides[0].id, theme: "system", centerPreview: false, frameLayout: "bottom" };
+  return { version: 1, slides, activeId: slides[0].id, theme: "system", centerPreview: false, frameLayout: DEFAULT_FRAME_LAYOUT };
 }
 
 export function initialSlideCount(width: number, compact = false): number {
@@ -176,7 +177,10 @@ export function parseDeck(value: unknown): Deck | null {
     value.theme === "system"
       ? value.theme
       : "system";
-  return { version: 1, slides, activeId, theme, centerPreview: value.centerPreview === true, frameLayout: value.frameLayout === "left" ? "left" : "bottom" };
+  const frameLayout = value.frameLayout === "bottom" || value.frameLayout === "left"
+    ? value.frameLayout
+    : DEFAULT_FRAME_LAYOUT;
+  return { version: 1, slides, activeId, theme, centerPreview: value.centerPreview === true, frameLayout };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

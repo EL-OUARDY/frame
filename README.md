@@ -19,7 +19,8 @@
 
 - Markdown editing, one-click formatting, and optional centered previews, including tables, task lists, and code blocks
 - Live frame thumbnails, drag-to-reorder, adjustable text sizes, and deletion with undo
-- Bottom frame strip or a vertically scrolling left sidebar
+- Vertically scrolling left sidebar by default, with an optional bottom frame strip
+- Fullscreen presentation mode with keyboard navigation
 - Light, dark, and system themes
 - Automatic browser saving and JSON workspace import/export
 - Responsive layout, an animated logo loading screen, and reduced-motion support
@@ -29,9 +30,12 @@
 1. Select a frame and choose **Edit** to write Markdown. Use **Format** to tidy the source; the confirmation alert offers **Undo** to restore it. Choose **Preview** to view it.
 2. Use **increase / decrease** in **Edit** or **Preview** to resize text, **New frame** to add a frame, and the thumbnail’s **Delete** control to delete it.
 3. Drag a frame to reorder it. On touch screens, drag its small handle; swipe elsewhere to scroll the cards. The order saves automatically. You can also focus a frame and press `Alt + ← / →` to move it, or `Alt + ↑ / ↓` in the left layout.
-4. Open **Settings** to change the theme, choose **Bottom** (default) or **Left** under **Frame layout**, turn on **Center preview** (off by default), or import/export your workspace. These preferences save automatically. Import replaces the current workspace after confirmation.
+4. Open **Settings** to change the theme, choose **Left** (default) or **Bottom** under **Frame layout**, turn on **Center preview** (off by default), or import/export your workspace. These preferences save automatically. Import replaces the current workspace after confirmation.
+5. Click the **Present fullscreen** projector beside Settings to show only the main view. Press `Esc` to return to the workspace.
 
 **Shortcuts:** `Ctrl/⌘ + Enter` toggles edit/preview. `← / →` switches frames; `Ctrl + ←` jumps to the first frame and `Ctrl + →` to the last. The left layout also supports `↑ / ↓` and `Ctrl + ↑ / ↓`. Frame navigation works in preview when focus is outside the editor, preview content, settings, and dialogs.
+
+In fullscreen preview, `→` or a tap of `Ctrl` advances; `←` or `Shift + Ctrl` goes back. Ctrl taps act on release, so other Ctrl shortcuts still work. Frame navigation also works when preview content has focus. Empty frames stay in preview during presentation.
 
 Workspaces stay in your browser and do not sync across devices. Export a JSON copy to back up or move your work.
 
