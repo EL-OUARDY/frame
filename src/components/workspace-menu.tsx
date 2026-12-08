@@ -1,24 +1,49 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
-import { Download, FileJson, LoaderCircle, Upload, X } from "lucide-react";
-import type { Deck } from "@/lib/deck";
+import { Download, FileJson, LoaderCircle, Monitor, Moon, Settings2, Sun, Upload, X } from "lucide-react";
+import type { Deck, Theme } from "@/lib/deck";
 import { parseWorkspaceFile, serializeWorkspace } from "@/lib/workspace-file";
 
 type Props = {
   deck: Deck | null;
   onImport: (deck: Deck) => void;
+  onThemeChange: (theme: Theme) => void;
 };
 
-export function WorkspaceFiles({ deck, onImport }: Props) {
+const themes = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+] as const;
+
+export function WorkspaceMenu({ deck, onImport, onThemeChange }: Props) {
+  const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [pending, setPending] = useState<{ deck: Deck; filename: string } | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const requestRef = useRef(0);
   const titleId = useId();
   const descriptionId = useId();
+  const menuId = useId();
+
+  const closeMenu = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -91,13 +116,31 @@ export function WorkspaceFiles({ deck, onImport }: Props) {
   };
 
   return (
-    <div className="workspace-files">
-      <div className="workspace-file-actions" role="group" aria-label="Workspace files">
-        <button className="file-action" onClick={() => fileInputRef.current?.click()} disabled={!deck || reading} aria-label="Import workspace" title="Import workspace">
-          {reading ? <LoaderCircle className="file-loading" size={16} /> : <Download size={16} />}<span>Import</span>
+    <div className="workspace-settings" ref={menuRef} onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+    }} onKeyDown={(event) => {
+      if (event.key === "Escape" && open) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu();
+      }
+    }}>
+      <button ref={triggerRef} className={`settings-trigger${open ? " is-open" : ""}`} onClick={() => { setFeedback(null); setOpen(!open); }} aria-label="Workspace settings" title="Workspace settings" aria-expanded={open} aria-controls={menuId}>
+        {reading ? <LoaderCircle className="file-loading" size={18} /> : <Settings2 size={18} />}
+      </button>
+      {open && <div className="workspace-menu" id={menuId} role="group" aria-label="Workspace options">
+        <p className="workspace-menu-label">WORKSPACE</p>
+        <button className="workspace-menu-action" onClick={() => { closeMenu(); fileInputRef.current?.click(); }} disabled={!deck || reading} aria-label="Import workspace">
+          <Download size={16} /><span>Import workspace</span>
         </button>
-        <button className="file-action" onClick={exportWorkspace} disabled={!deck} aria-label="Export workspace" title="Export workspace"><Upload size={16} /><span>Export</span></button>
-      </div>
+        <button className="workspace-menu-action" onClick={() => { closeMenu(); exportWorkspace(); }} disabled={!deck} aria-label="Export workspace"><Upload size={16} /><span>Export workspace</span></button>
+        <div className="workspace-menu-appearance">
+          <p className="workspace-menu-label">THEME</p>
+          <div className="workspace-theme-options" role="group" aria-label="Theme">
+            {themes.map(({ value, label, icon: Icon }) => <button key={value} className="workspace-theme-option" disabled={!deck} aria-label={`${label} theme`} aria-pressed={deck?.theme === value} onClick={() => { onThemeChange(value); closeMenu(); }}><Icon size={16} /><span>{label}</span></button>)}
+          </div>
+        </div>
+      </div>}
       <input ref={fileInputRef} type="file" accept=".json,application/json" hidden aria-label="Workspace JSON file" onChange={readWorkspace} />
 
       {feedback && !pending && <div className={`file-feedback${feedback.error ? " is-error" : ""}`} role={feedback.error ? "alert" : "status"}>

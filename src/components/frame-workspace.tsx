@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Check, ChevronDown, Eye, Minus, Monitor, Moon, Palette, PenLine, Plus, Sun, X } from "lucide-react";
+import { Check, Eye, Minus, PenLine, Plus, X } from "lucide-react";
 import { gsap } from "gsap";
 import { Markdown } from "./markdown";
-import { WorkspaceFiles } from "./workspace-files";
+import { WorkspaceMenu } from "./workspace-menu";
 import {
   addSlide, createDeck, initialSlideCount, MAX_FONT_SIZE, MIN_FONT_SIZE,
   parseDeck, removeSlide, restoreDeletedSlide, selectSlide, STORAGE_KEY, updateSlide,
@@ -12,11 +12,6 @@ import {
 } from "@/lib/deck";
 
 type Mode = "edit" | "preview";
-const themes = [
-  { value: "light", label: "Light", description: "Catppuccin Latte", icon: Sun },
-  { value: "dark", label: "Dark", description: "Catppuccin Mocha", icon: Moon },
-  { value: "system", label: "System", description: "Follow your device", icon: Monitor },
-] as const;
 
 function FrameMark({ small = false }: { small?: boolean }) {
   return <svg className={small ? "frame-mark small" : "frame-mark"} viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -28,13 +23,11 @@ function FrameMark({ small = false }: { small?: boolean }) {
 export function FrameWorkspace() {
   const [deck, setDeck] = useState<Deck | null>(null);
   const [mode, setMode] = useState<Mode>("preview");
-  const [themeOpen, setThemeOpen] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [deleted, setDeleted] = useState<{ deck: Deck; label: string; replacementId?: string } | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
-  const themeRef = useRef<HTMLDivElement>(null);
   const focusSelectedRef = useRef(false);
   const activeIndex = deck ? Math.max(0, deck.slides.findIndex((slide) => slide.id === deck.activeId)) : 0;
   const active = deck?.slides[activeIndex];
@@ -65,17 +58,6 @@ export function FrameWorkspace() {
     media.addEventListener("change", applyTheme);
     return () => media.removeEventListener("change", applyTheme);
   }, [deck?.theme, !!deck]); // Theme changes do not need to follow keystrokes.
-
-  useEffect(() => {
-    if (!themeOpen) return;
-    const close = (event: PointerEvent) => {
-      if (!themeRef.current?.contains(event.target as Node)) setThemeOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setThemeOpen(false); };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
-  }, [themeOpen]);
 
   useEffect(() => {
     if (!deleted) return;
@@ -119,14 +101,14 @@ export function FrameWorkspace() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || (event.target as HTMLElement).closest("dialog")) return;
+      if (event.defaultPrevented || (event.target as HTMLElement).closest("dialog, .workspace-settings")) return;
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
         setMode((current) => current === "edit" ? "preview" : "edit");
         return;
       }
       const target = event.target as HTMLElement;
-      if (target.closest("textarea, input, select, [contenteditable=true]") || themeOpen) return;
+      if (target.closest("textarea, input, select, [contenteditable=true]")) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (target.closest(".preview-scroll")) return;
       if (mode === "preview" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
@@ -140,13 +122,12 @@ export function FrameWorkspace() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, deck, activeIndex, selectFrame, themeOpen]);
+  }, [mode, deck, activeIndex, selectFrame]);
 
-  const changeTheme = (theme: Theme) => { mutate((current) => ({ ...current, theme })); setThemeOpen(false); };
+  const changeTheme = (theme: Theme) => { mutate((current) => ({ ...current, theme })); };
   const importWorkspace = (next: Deck) => {
     const index = next.slides.findIndex((slide) => slide.id === next.activeId);
     setDeleted(null);
-    setThemeOpen(false);
     focusSelectedRef.current = false;
     setDeck(next);
     setMode(index > 0 && !next.slides[index].content.trim() ? "edit" : "preview");
@@ -176,19 +157,7 @@ export function FrameWorkspace() {
           <span className={`save-status ${saveError ? "save-error" : ""}`} role="status">
             {saveError ? "Not saved · storage unavailable" : <><Check size={13} strokeWidth={1.8} /><span>Saved on this device</span></>}
           </span>
-          <WorkspaceFiles deck={deck} onImport={importWorkspace} />
-          <div className="theme-control" ref={themeRef}>
-            <button className={`theme-trigger ${themeOpen ? "is-open" : ""}`} onClick={() => setThemeOpen(!themeOpen)} aria-label="Change theme" aria-expanded={themeOpen} aria-controls="theme-options" title="Change theme">
-              <Palette size={17} /><span className="theme-trigger-label">Theme</span><ChevronDown size={12} />
-            </button>
-            {themeOpen && <div className="theme-menu" id="theme-options" role="group" aria-label="Appearance">
-              <p className="menu-label">APPEARANCE</p>
-              {themes.map(({ value, label, description, icon: Icon }) => <button key={value} aria-pressed={deck?.theme === value} onClick={() => changeTheme(value)} className="theme-option">
-                <Icon size={17} /><span><strong>{label}</strong><small>{description}</small></span>{deck?.theme === value && <Check className="theme-check" size={15} />}
-              </button>)}
-              <div className="theme-swatches" aria-hidden="true"><i /><i /><i /><i /><i /><span>Catppuccin</span></div>
-            </div>}
-          </div>
+          <WorkspaceMenu deck={deck} onImport={importWorkspace} onThemeChange={changeTheme} />
         </div>
       </header>
 
