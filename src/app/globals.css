@@ -179,7 +179,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .slide-card.is-active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
 .slide-select { position: absolute; inset: 0; z-index: 1; padding: 0; width: 100%; height: 100%; border: 0; background: transparent; border-radius: inherit; }
 .thumbnail-content { flex: 1; min-height: 0; width: 100%; overflow: hidden; padding: 13px 16px 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.thumbnail-empty { display: flex; align-items: center; flex-direction: column; gap: 7px; color: var(--overlay); font-size: 8px; }
+.thumbnail-empty { display: flex; align-items: center; flex-direction: column; gap: 7px; color: var(--overlay); font-size: 10px; }
 .slide-card.is-active .thumbnail-empty > svg { color: var(--accent); }
 .thumbnail-empty span { opacity: .8; }
 .markdown-thumbnail { align-self: flex-start; font-size: 6px; text-align: left; max-height: 100%; width: 100%; overflow: hidden; }
