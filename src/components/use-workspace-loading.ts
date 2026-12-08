@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+const MINIMUM_LOGO_DURATION_MS = 1200;
+
 export function useWorkspaceLoading(ready: boolean) {
   const [phase, setPhase] = useState<"loading" | "revealing" | "ready">("loading");
   const mountedAt = useRef<number | null>(null);
@@ -18,7 +20,7 @@ export function useWorkspaceLoading(ready: boolean) {
     let fontTimer = 0;
     const elapsed = performance.now() - (mountedAt.current ?? performance.now());
     const intro = new Promise<void>((resolve) => {
-      introTimer = window.setTimeout(resolve, reducedMotion ? 0 : Math.max(0, 600 - elapsed));
+      introTimer = window.setTimeout(resolve, Math.max(0, MINIMUM_LOGO_DURATION_MS - elapsed));
     });
     const fonts = new Promise<void>((resolve) => {
       // A slow or unavailable font must never leave the workspace behind the logo.

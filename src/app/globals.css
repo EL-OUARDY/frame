@@ -23,6 +23,7 @@
 :root[data-theme-changing], :root[data-theme-changing] *, :root[data-theme-changing] *::before, :root[data-theme-changing] *::after { transition: none !important; }
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; }
+html { scrollbar-gutter: stable; }
 body { background: var(--mantle); color: var(--text); font-family: "JetBrains Mono", monospace; font-size: 14px; -webkit-font-smoothing: antialiased; }
 button, textarea, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -37,7 +38,7 @@ button:disabled { cursor: default; opacity: .4; }
 ::-webkit-scrollbar-thumb:hover { background: var(--overlay); }
 
 .workspace-shell { min-height: 100dvh; }
-.workspace-shell[data-loading-phase="loading"] { height: 100dvh; overflow: hidden; }
+.workspace-shell[data-loading-phase="loading"], .workspace-shell[data-loading-phase="revealing"] { height: 100dvh; overflow: hidden; }
 .workspace-shell[data-loading-phase="loading"] .workspace-content { visibility: hidden; opacity: 0; }
 .workspace-shell[data-loading-phase="revealing"] .workspace-content { animation: workspace-reveal .24s cubic-bezier(.2, .7, .2, 1); }
 .workspace-loader { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; background: var(--mantle); opacity: 1; }
