@@ -1,0 +1,349 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  addSlide,
+  createDeck,
+  initialSlideCount,
+  parseDeck,
+  removeSlide,
+  restoreDeletedSlide,
+  selectSlide,
+  updateSlide,
+} from "./deck.ts";
+import type { Deck } from "./deck.ts";
+
+function fixture(): Deck {
+  return {
+    version: 1,
+    theme: "dark",
+    activeId: "second",
+    slides: [
+      { id: "first", content: "# One", fontSize: 28 },
+      { id: "second", content: "**Two**", fontSize: 32 },
+      { id: "third", content: "Three", fontSize: 40 },
+    ],
+  };
+}
+
+function singleSlideFixture(): Deck {
+  return {
+    version: 1, theme: "dark", activeId: "only",
+    slides: [{ id: "only", content: "Deleted frame", fontSize: 32 }],
+  };
+}
+
+test("new decks contain distinct blank slides and select the first", () => {
+  const deck = createDeck(3);
+
+  assert.equal(deck.version, 1);
+  assert.equal(deck.theme, "system");
+  assert.equal(deck.slides.length, 3);
+  assert.equal(new Set(deck.slides.map((slide) => slide.id)).size, 3);
+  assert.equal(deck.activeId, deck.slides[0].id);
+  for (const slide of deck.slides) {
+    assert.match(slide.id, /^[\da-f-]{36}$/i);
+    assert.equal(slide.content, "");
+    assert.equal(slide.fontSize, 28);
+  }
+});
+
+test("new decks always contain at least one slide", () => {
+  for (const count of [0, -4, Number.NaN, Infinity, -Infinity]) {
+    assert.equal(createDeck(count).slides.length, 1);
+  }
+  assert.equal(createDeck(2.9).slides.length, 2);
+});
+
+test("initial desktop slide count fills available width without an arbitrary limit", () => {
+  const examples = [
+    [0, 1], [315, 1], [487, 1], [488, 2], [1280, 6],
+    [1632, 8], [1856, 9], [4000, 20], [-100, 1], [Number.NaN, 1],
+    [Infinity, 1], [-Infinity, 1],
+  ];
+  for (const [width, expected] of examples) {
+    assert.equal(initialSlideCount(width), expected, `width ${width}`);
+  }
+});
+
+test("initial compact slide count uses narrower cards and add control", () => {
+  const examples = [
+    [0, 1], [411, 1], [412, 2], [569, 2], [570, 3], [618, 3],
+    [1856, 11], [-100, 1], [Number.NaN, 1], [Infinity, 1], [-Infinity, 1],
+  ];
+  for (const [width, expected] of examples) {
+    assert.equal(initialSlideCount(width, true), expected, `compact width ${width}`);
+  }
+});
+
+test("adding a slide appends a fresh blank and selects it", () => {
+  const original = fixture();
+  const deck = addSlide(original);
+  const added = deck.slides[3];
+
+  assert.equal(deck.slides.length, 4);
+  assert.deepEqual(deck.slides.slice(0, 3), original.slides);
+  assert.equal(deck.activeId, added.id);
+  assert.equal(added.content, "");
+  assert.equal(added.fontSize, 28);
+  assert.ok(!original.slides.some((slide) => slide.id === added.id));
+  assert.equal(deck.theme, "dark");
+});
+
+test("deleting the active slide selects its next neighbor", () => {
+  const deck = removeSlide(fixture(), "second");
+  assert.deepEqual(deck.slides.map((slide) => slide.id), ["first", "third"]);
+  assert.equal(deck.activeId, "third");
+});
+
+test("deleting the final active slide selects its previous neighbor", () => {
+  const deck = removeSlide({ ...fixture(), activeId: "third" }, "third");
+  assert.deepEqual(deck.slides.map((slide) => slide.id), ["first", "second"]);
+  assert.equal(deck.activeId, "second");
+});
+
+test("deleting an inactive slide preserves the current selection", () => {
+  const deck = removeSlide(fixture(), "first");
+  assert.deepEqual(deck.slides.map((slide) => slide.id), ["second", "third"]);
+  assert.equal(deck.activeId, "second");
+});
+
+test("deleting the only slide replaces it with a fresh selected blank", () => {
+  const original: Deck = {
+    version: 1, theme: "light", activeId: "only",
+    slides: [{ id: "only", content: "Erase this", fontSize: 42 }],
+  };
+  const deck = removeSlide(original, "only");
+
+  assert.equal(deck.slides.length, 1);
+  assert.notEqual(deck.slides[0].id, "only");
+  assert.equal(deck.activeId, deck.slides[0].id);
+  assert.equal(deck.slides[0].content, "");
+  assert.equal(deck.slides[0].fontSize, 28);
+  assert.equal(deck.theme, "light");
+});
+
+test("undo restores the deleted slide at its position while keeping later edits and theme", () => {
+  const previous = fixture();
+  let current = removeSlide(previous, "second");
+  current = updateSlide(current, "first", { content: "Edited after deletion" });
+  current = updateSlide(current, "third", { fontSize: 52 });
+  current = { ...addSlide(current), theme: "light" };
+  const addedId = current.activeId;
+  const restored = restoreDeletedSlide(current, previous);
+
+  assert.deepEqual(restored.slides, [
+    { id: "first", content: "Edited after deletion", fontSize: 28 },
+    { id: "second", content: "**Two**", fontSize: 32 },
+    { id: "third", content: "Three", fontSize: 52 },
+    { id: addedId, content: "", fontSize: 28 },
+  ]);
+  assert.equal(restored.activeId, "second");
+  assert.equal(restored.theme, "light");
+});
+
+test("undo restores deleted slides at either end of the deck", () => {
+  for (const id of ["first", "third"]) {
+    const previous = fixture();
+    const restored = restoreDeletedSlide(removeSlide(previous, id), previous);
+    assert.deepEqual(restored.slides, previous.slides);
+    assert.equal(restored.activeId, id);
+  }
+});
+
+test("undo replaces only the identified untouched last-deletion placeholder", () => {
+  const previous = singleSlideFixture();
+  const current = { ...removeSlide(previous, "only"), theme: "light" as const };
+  const restored = restoreDeletedSlide(current, previous, current.activeId);
+
+  assert.deepEqual(restored.slides, previous.slides);
+  assert.equal(restored.activeId, "only");
+  assert.equal(restored.theme, "light");
+});
+
+test("undo preserves whitespace or text entered into the replacement slide", () => {
+  for (const content of [" \n\t", "New thoughts"]) {
+    const previous = singleSlideFixture();
+    const replacement = removeSlide(previous, "only");
+    const current = updateSlide(replacement, replacement.activeId, { content });
+    const restored = restoreDeletedSlide(current, previous, replacement.activeId);
+
+    assert.equal(restored.slides.length, 2);
+    assert.deepEqual(restored.slides[0], previous.slides[0]);
+    assert.deepEqual(restored.slides[1], current.slides[0]);
+    assert.equal(restored.activeId, "only");
+  }
+});
+
+test("undo preserves an empty replacement slide with an edited font size", () => {
+  const previous = singleSlideFixture();
+  const replacement = removeSlide(previous, "only");
+  const current = updateSlide(replacement, replacement.activeId, { fontSize: 34 });
+  const restored = restoreDeletedSlide(current, previous, replacement.activeId);
+
+  assert.equal(restored.slides.length, 2);
+  assert.deepEqual(restored.slides[1], { id: replacement.activeId, content: "", fontSize: 34 });
+  assert.equal(restored.activeId, "only");
+});
+
+test("undo keeps independent blank slides when the replacement identity is absent or different", () => {
+  const previous = singleSlideFixture();
+  const current = createDeck(1);
+  for (const replacementId of [undefined, "a-different-blank-slide"]) {
+    const restored = restoreDeletedSlide(current, previous, replacementId);
+    assert.deepEqual(restored.slides, [previous.slides[0], current.slides[0]]);
+  }
+});
+
+test("undo keeps the replacement slide when additional slides have been added", () => {
+  const previous = singleSlideFixture();
+  const replacement = removeSlide(previous, "only");
+  const current = addSlide(replacement);
+  const restored = restoreDeletedSlide(current, previous, replacement.activeId);
+
+  assert.deepEqual(restored.slides, [previous.slides[0], ...current.slides]);
+});
+
+test("undo preserves a preexisting blank when the previous deck had multiple slides", () => {
+  const previous = singleSlideFixture();
+  previous.slides.push({ id: "existing", content: "", fontSize: 28 });
+  const current = removeSlide(previous, "only");
+  const restored = restoreDeletedSlide(current, previous, "existing");
+
+  assert.deepEqual(restored.slides, previous.slides);
+});
+
+test("undo is a no-op when no previous slide is missing", () => {
+  const previous = fixture();
+  const current = updateSlide(previous, "second", { content: "Still present" });
+  assert.equal(restoreDeletedSlide(current, previous), current);
+});
+
+test("undo does not mutate either the current deck or the previous snapshot", () => {
+  const previous = fixture();
+  const current = removeSlide(previous, "second");
+  const currentSnapshot = structuredClone(current);
+  for (const deck of [previous, current]) {
+    for (const slide of deck.slides) Object.freeze(slide);
+    Object.freeze(deck.slides);
+    Object.freeze(deck);
+  }
+  restoreDeletedSlide(current, previous);
+  assert.deepEqual(current, currentSnapshot);
+  assert.deepEqual(previous, fixture());
+});
+
+test("selecting a slide changes only the active selection", () => {
+  const original = fixture();
+  assert.deepEqual(selectSlide(original, "first"), { ...original, activeId: "first" });
+  assert.equal(selectSlide(original, "second"), original);
+});
+
+test("actions on an unknown slide leave the original deck unchanged", () => {
+  const original = fixture();
+  assert.equal(removeSlide(original, "missing"), original);
+  assert.equal(selectSlide(original, "missing"), original);
+  assert.equal(updateSlide(original, "missing", { content: "wrong" }), original);
+});
+
+test("editing updates only the requested slide and preserves long markdown", () => {
+  const original = fixture();
+  const markdown = "# Long document\n\n" + "**word** ".repeat(20000);
+  const deck = updateSlide(original, "first", { content: markdown });
+
+  assert.equal(deck.slides[0].content, markdown);
+  assert.equal(deck.slides[0].fontSize, 28);
+  assert.deepEqual(deck.slides.slice(1), original.slides.slice(1));
+  assert.equal(deck.activeId, "second");
+});
+
+test("font resizing clamps to readable bounds and ignores nonfinite values", () => {
+  for (const [requested, expected] of [[2, 18], [99, 56], [36, 36], [18, 18], [56, 56], [NaN, 32], [Infinity, 32], [-Infinity, 32]]) {
+    const deck = updateSlide(fixture(), "second", { fontSize: requested });
+    assert.equal(deck.slides[1].fontSize, expected);
+    assert.equal(deck.slides[1].content, "**Two**");
+  }
+});
+
+test("slide actions do not mutate the input deck or its slides", () => {
+  const original = fixture();
+  for (const slide of original.slides) Object.freeze(slide);
+  Object.freeze(original.slides);
+  Object.freeze(original);
+
+  addSlide(original);
+  removeSlide(original, "second");
+  selectSlide(original, "first");
+  updateSlide(original, "second", { content: "Changed", fontSize: 44 });
+  assert.deepEqual(original, fixture());
+});
+
+test("saved decks survive a JSON roundtrip with selection, theme, and full content", () => {
+  const original = fixture();
+  original.slides[0].content = "## Markdown\n\n" + "a".repeat(200000);
+  assert.deepEqual(parseDeck(JSON.parse(JSON.stringify(original))), original);
+  for (const theme of ["dark", "light", "system"] as const) {
+    assert.equal(parseDeck({ ...fixture(), theme })?.theme, theme);
+  }
+});
+
+test("persisted decks reject unsupported versions and malformed structures", () => {
+  const malformed: unknown[] = [
+    null, undefined, "{}", 12, [], {},
+    { ...fixture(), version: 2 },
+    { ...fixture(), version: "1" },
+    { ...fixture(), slides: [] },
+    { ...fixture(), slides: {} },
+    { ...fixture(), slides: [null] },
+    { ...fixture(), slides: ["slide"] },
+  ];
+  for (const value of malformed) assert.equal(parseDeck(value), null);
+});
+
+test("persisted slide identities must be nonempty strings and unique", () => {
+  for (const id of ["", "  ", null, undefined, 123]) {
+    const candidate = fixture();
+    const invalidSlide = { ...candidate.slides[0], id };
+    assert.equal(parseDeck({ ...candidate, slides: [invalidSlide] }), null);
+  }
+  const candidate = fixture();
+  candidate.slides[1].id = "first";
+  assert.equal(parseDeck(candidate), null);
+});
+
+test("persisted slide content must be a string", () => {
+  for (const content of [null, undefined, 42, {}, []]) {
+    assert.equal(parseDeck({
+      ...fixture(), slides: [{ id: "one", content, fontSize: 28 }],
+    }), null);
+  }
+});
+
+test("persisted fonts must be finite numbers and are clamped when restored", () => {
+  for (const fontSize of [null, undefined, "28", NaN, Infinity, -Infinity]) {
+    assert.equal(parseDeck({
+      ...fixture(), slides: [{ id: "one", content: "", fontSize }],
+    }), null);
+  }
+  for (const [fontSize, expected] of [[-10, 18], [900, 56], [34, 34]]) {
+    const candidate = { ...fixture(), slides: [{ id: "one", content: "", fontSize }] };
+    assert.equal(parseDeck(candidate)?.slides[0].fontSize, expected);
+    assert.equal(candidate.slides[0].fontSize, fontSize);
+  }
+});
+
+test("saved decks repair missing selections and invalid themes", () => {
+  for (const activeId of ["missing", "", null, undefined, 2]) {
+    assert.equal(parseDeck({ ...fixture(), activeId })?.activeId, "first");
+  }
+  for (const theme of ["invalid", "", null, undefined, 2]) {
+    assert.equal(parseDeck({ ...fixture(), theme })?.theme, "system");
+  }
+});
+
+test("parsing creates independent slide objects without mutating persisted data", () => {
+  const input = fixture();
+  const restored = parseDeck(input);
+  assert.ok(restored);
+  restored.slides[0].content = "New content";
+  assert.deepEqual(input, fixture());
+});
