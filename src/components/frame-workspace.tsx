@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Check, Eye, Minus, PenLine, Plus, X } from "lucide-react";
 import { gsap } from "gsap";
 import { Markdown } from "./markdown";
@@ -48,15 +48,28 @@ export function FrameWorkspace() {
     catch { setSaveError(true); }
   }, [deck]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!deck) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const root = document.documentElement;
+    let transitionFrame = 0;
     const applyTheme = () => {
-      document.documentElement.dataset.theme = deck.theme === "system" ? (media.matches ? "dark" : "light") : deck.theme;
+      const theme = deck.theme === "system" ? (media.matches ? "dark" : "light") : deck.theme;
+      cancelAnimationFrame(transitionFrame);
+      root.dataset.themeChanging = "";
+      root.dataset.theme = theme;
+      // Paint the whole palette together before restoring hover transitions.
+      transitionFrame = requestAnimationFrame(() => {
+        transitionFrame = requestAnimationFrame(() => { delete root.dataset.themeChanging; });
+      });
     };
     applyTheme();
     media.addEventListener("change", applyTheme);
-    return () => media.removeEventListener("change", applyTheme);
+    return () => {
+      media.removeEventListener("change", applyTheme);
+      cancelAnimationFrame(transitionFrame);
+      delete root.dataset.themeChanging;
+    };
   }, [deck?.theme, !!deck]); // Theme changes do not need to follow keystrokes.
 
   useEffect(() => {

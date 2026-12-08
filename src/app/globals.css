@@ -20,6 +20,7 @@
   --line: #4c4f6915; --shadow: #4c4f690b; --grid: #4c4f6906;
 }
 @theme inline { --font-mono: "JetBrains Mono", monospace; --color-background: var(--mantle); --color-foreground: var(--text); }
+:root[data-theme-changing], :root[data-theme-changing] *, :root[data-theme-changing] *::before, :root[data-theme-changing] *::after { transition: none !important; }
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; }
 body { background: var(--mantle); color: var(--text); font-family: "JetBrains Mono", monospace; font-size: 14px; -webkit-font-smoothing: antialiased; }
