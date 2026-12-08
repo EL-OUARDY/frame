@@ -109,13 +109,15 @@ export function FrameWorkspace() {
       }
       const target = event.target as HTMLElement;
       if (target.closest("textarea, input, select, [contenteditable=true]")) return;
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.altKey || event.metaKey || event.shiftKey) return;
       if (target.closest(".preview-scroll")) return;
       if (mode === "preview" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
         event.preventDefault();
         focusSelectedRef.current = !!target.closest(".slide-select");
         if (deck) {
-          const next = Math.max(0, Math.min(deck.slides.length - 1, activeIndex + (event.key === "ArrowRight" ? 1 : -1)));
+          const next = event.ctrlKey
+            ? (event.key === "ArrowLeft" ? 0 : deck.slides.length - 1)
+            : Math.max(0, Math.min(deck.slides.length - 1, activeIndex + (event.key === "ArrowRight" ? 1 : -1)));
           selectFrame(deck.slides[next].id);
         }
       }

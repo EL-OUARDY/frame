@@ -29,7 +29,7 @@
 2. 🔎 Use **+ / −** in the editor to resize text, **New frame** to add a frame, and the thumbnail’s **×** to delete it.
 3. ⚙️ Open the **settings icon** to change the theme or import/export your workspace. Import replaces the current workspace after confirmation.
 
-**Shortcuts:** `Ctrl/⌘ + Enter` toggles edit/preview. `← / →` switches frames in preview when you’re outside the editor and preview content.
+**Shortcuts:** `Ctrl/⌘ + Enter` toggles edit/preview. `← / →` switches frames; `Ctrl + ←` jumps to the first frame and `Ctrl + →` to the last. Frame navigation works in preview when focus is outside the editor, preview content, settings, and dialogs.
 
 Workspaces stay in your browser and do not sync across devices. Export a JSON copy to back up or move your work.
 
