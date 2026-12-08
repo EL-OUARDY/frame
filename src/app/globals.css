@@ -130,8 +130,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .font-controls button:hover:not(:disabled) { color: var(--accent); background: var(--surface); }
 .font-controls output { min-width: 40px; text-align: center; font-size: 11px; color: var(--text); }
 .font-controls output span { margin-left: 2px; font-size: 9px; color: var(--muted); }
-.preview-scroll { width: 100%; overflow: auto; padding: 24px clamp(24px, 5vw, 80px); display: flex; }
-.preview-content { margin: auto; width: 100%; min-width: 0; text-align: center; font-size: var(--slide-font-size, 28px); }
+.preview-scroll { width: 100%; overflow: auto; padding: 24px clamp(24px, 5vw, 80px); }
+.preview-content { width: 100%; min-width: 0; text-align: left; font-size: var(--slide-font-size, 28px); }
 .markdown-body { overflow-wrap: anywhere; line-height: 1.65; }
 .markdown-body > :first-child { margin-top: 0; }
 .markdown-body > :last-child { margin-bottom: 0; }
@@ -142,20 +142,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .markdown-body strong { color: var(--accent); font-weight: 700; }
 .markdown-body em { color: var(--subtext); }
 .markdown-body a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
-.markdown-body ul, .markdown-body ol { display: table; max-width: 100%; text-align: left; margin: .7em auto; padding-left: 1.6em; }
+.markdown-body ul, .markdown-body ol { max-width: 100%; text-align: left; margin: .7em 0; padding-left: 1.6em; }
 .markdown-body ul { list-style: disc; }.markdown-body ol { list-style: decimal; }
 .markdown-body li { padding-left: .15em; margin: .2em 0; }
 .markdown-body li > ul, .markdown-body li > ol { margin: .2em 0; }
 .markdown-body li::marker { color: var(--accent); }
 .markdown-body .contains-task-list { list-style: none; padding-left: .2em; }
 .markdown-body input[type="checkbox"] { accent-color: var(--accent); margin-right: .6em; width: .65em; height: .65em; }
-.markdown-body blockquote { color: var(--subtext); border-left: 3px solid var(--accent); background: var(--accent-soft); margin: 1em auto; padding: .35em 1em; text-align: left; width: fit-content; max-width: 100%; border-radius: 0 6px 6px 0; }
+.markdown-body blockquote { color: var(--subtext); border-left: 3px solid var(--accent); background: var(--accent-soft); margin: 1em 0; padding: .35em 1em; text-align: left; width: fit-content; max-width: 100%; border-radius: 0 6px 6px 0; }
 .markdown-body code { font-family: inherit; font-size: .82em; background: var(--mantle); padding: .15em .35em; border-radius: 4px; color: var(--peach); }
-.markdown-body pre { text-align: left; overflow: auto; background: var(--mantle); border: 1px solid var(--line); border-radius: 9px; padding: .85em 1em; margin: .8em auto; max-width: 100%; white-space: pre; font-size: .8em; }
+.markdown-body pre { text-align: left; overflow: auto; background: var(--mantle); border: 1px solid var(--line); border-radius: 9px; padding: .85em 1em; margin: .8em 0; max-width: 100%; white-space: pre; font-size: .8em; }
 .markdown-body pre code { background: transparent; padding: 0; font-size: 1em; color: var(--text); overflow-wrap: normal; }
-.markdown-body hr { border: 0; border-top: 1px solid var(--surface-1); margin: 1.25em auto; width: 70%; }
-.markdown-body img { display: block; max-width: 100%; max-height: 55vh; object-fit: contain; margin: .75em auto; border-radius: 8px; }
-.markdown-body table { display: block; overflow-x: auto; width: max-content; max-width: 100%; border-collapse: collapse; margin: 1em auto; font-size: .8em; text-align: left; }
+.markdown-body hr { border: 0; border-top: 1px solid var(--surface-1); margin: 1.25em 0; width: 70%; }
+.markdown-body img { display: block; max-width: 100%; max-height: 55vh; object-fit: contain; margin: .75em 0; border-radius: 8px; }
+.markdown-body table { display: block; overflow-x: auto; width: max-content; max-width: 100%; border-collapse: collapse; margin: 1em 0; font-size: .8em; text-align: left; }
 .markdown-body th, .markdown-body td { border: 1px solid var(--surface); padding: .4em .8em; }
 .markdown-body th { color: var(--accent); background: var(--mantle); font-weight: 700; }
 .markdown-body .footnotes { text-align: left; font-size: .6em; border-top: 1px solid var(--surface); margin-top: 2em; padding-top: .5em; }
@@ -182,7 +182,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .thumbnail-empty { display: flex; align-items: center; flex-direction: column; gap: 7px; color: var(--overlay); font-size: 8px; }
 .slide-card.is-active .thumbnail-empty > svg { color: var(--accent); }
 .thumbnail-empty span { opacity: .8; }
-.markdown-thumbnail { font-size: 6px; text-align: center; max-height: 100%; width: 100%; overflow: hidden; }
+.markdown-thumbnail { align-self: flex-start; font-size: 6px; text-align: left; max-height: 100%; width: 100%; overflow: hidden; }
 .markdown-thumbnail h1 { font-size: 1.6em; }
 .markdown-thumbnail pre { border-radius: 3px; }
 .markdown-thumbnail img { max-height: 40px; }
