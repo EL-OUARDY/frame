@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { Check, Eye, GripVertical, Minus, PenLine, Plus, X } from "lucide-react";
+import { Check, Eye, GripVertical, LoaderCircle, Minus, PenLine, Plus, WandSparkles, X } from "lucide-react";
 import { gsap } from "gsap";
 import { Markdown } from "./markdown";
 import { WorkspaceMenu } from "./workspace-menu";
 import { useFrameReorder } from "./use-frame-reorder";
+import { useMarkdownFormatting } from "./use-markdown-formatting";
 import {
   addSlide, createDeck, initialSlideCount, MAX_FONT_SIZE, MIN_FONT_SIZE, moveSlide,
   parseDeck, removeSlide, restoreDeletedSlide, selectSlide, STORAGE_KEY, updateSlide,
@@ -107,6 +108,12 @@ export function FrameWorkspace() {
     setDeck((current) => current ? operation(current) : current);
   }, []);
 
+  const applyFormatting = useCallback((id: string, expectedContent: string, content: string) => {
+    mutate((current) => current.activeId === id && current.slides.find((slide) => slide.id === id)?.content === expectedContent
+      ? updateSlide(current, id, { content }) : current);
+  }, [mutate]);
+  const formatting = useMarkdownFormatting(active, mode, editorRef, applyFormatting);
+
   const reorderFrame = useCallback((id: string, toIndex: number) => {
     mutate((current) => moveSlide(current, id, toIndex));
     setReorderMessage(`Frame moved to position ${toIndex + 1}.`);
@@ -165,6 +172,7 @@ export function FrameWorkspace() {
   const importWorkspace = (next: Deck) => {
     const index = next.slides.findIndex((slide) => slide.id === next.activeId);
     setDeleted(null);
+    formatting.dismissFeedback();
     focusSelectedRef.current = false;
     setDeck(next);
     setMode(index > 0 && !next.slides[index].content.trim() ? "edit" : "preview");
@@ -172,6 +180,7 @@ export function FrameWorkspace() {
   const addFrame = () => { mutate(addSlide); setMode("edit"); };
   const deleteFrame = (id: string, index: number) => {
     if (!deck) return;
+    formatting.dismissFeedback();
     const next = removeSlide(deck, id);
     setDeleted({ deck, label: `Frame ${number(index + 1)} deleted`, replacementId: deck.slides.length === 1 ? next.activeId : undefined });
     setDeck(next);
@@ -221,7 +230,9 @@ export function FrameWorkspace() {
           </div>
 
           <div className="stage-bottom-bar flex items-center justify-between">
-            <span className="stage-caption">{mode === "edit" ? <><span className="markdown-badge">M↓</span>Markdown supported</> : hasContent || activeIndex > 0 ? "Preview" : "Your frame is ready when you are."}</span>
+            {mode === "edit" ? <button className="format-markdown" aria-label="Format Markdown" title="Format Markdown" disabled={!hasContent || formatting.isFormatting} aria-busy={formatting.isFormatting} onClick={() => { setDeleted(null); void formatting.format(); }}>
+                {formatting.isFormatting ? <LoaderCircle size={15} className="file-loading" /> : <WandSparkles size={15} />}<span>Format</span>
+              </button> : <span className="stage-caption">{hasContent || activeIndex > 0 ? "Preview" : "Your frame is ready when you are."}</span>}
             <div className="flex shrink-0 items-center gap-4">
               {mode === "preview" && <span className="stage-counter whitespace-nowrap">{number(activeIndex + 1)}<span> / </span>{number(count)}</span>}
               <div className="font-controls" role="group" aria-label="Text size">
@@ -252,7 +263,8 @@ export function FrameWorkspace() {
       </main>
 
       <footer className="app-footer flex items-center justify-between"><span>Markdown workspace<span className="footer-dot">.</span></span><span className="keyboard-hint"><kbd>ctrl / ⌘</kbd><kbd>↵</kbd><span>to {mode === "edit" ? "preview" : "edit"}</span><i /><kbd>←</kbd><kbd>→</kbd><span>to navigate</span></span></footer>
-      {deleted && <div className="undo-toast" role="status"><span>{deleted.label}</span><button onClick={undoDelete}>Undo</button><button aria-label="Dismiss notification" onClick={() => setDeleted(null)}><X size={14} /></button></div>}
+      {deleted ? <div className="undo-toast" role="status"><span>{deleted.label}</span><button onClick={undoDelete}>Undo</button><button aria-label="Dismiss notification" onClick={() => setDeleted(null)}><X size={14} /></button></div>
+        : !formatting.isFormatting && formatting.feedback.message && <div className={`undo-toast${formatting.feedback.error ? " is-error" : ""}`} role="status"><span>{formatting.feedback.message}</span>{formatting.canUndo && <button aria-label="Undo formatting" onClick={formatting.undo}>Undo</button>}<button aria-label="Dismiss notification" onClick={formatting.dismissFeedback}><X size={14} /></button></div>}
     </div>
   );
 }
