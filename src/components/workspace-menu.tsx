@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
-import { Download, FileJson, LoaderCircle, Monitor, Moon, Settings2, Sun, Upload, X } from "lucide-react";
+import { AlignCenter, Download, FileJson, LoaderCircle, Monitor, Moon, Settings2, Sun, Upload, X } from "lucide-react";
 import type { Deck, Theme } from "@/lib/deck";
 import { parseWorkspaceFile, serializeWorkspace } from "@/lib/workspace-file";
 
@@ -9,6 +9,7 @@ type Props = {
   deck: Deck | null;
   onImport: (deck: Deck) => void;
   onThemeChange: (theme: Theme) => void;
+  onCenterPreviewChange: (centered: boolean) => void;
 };
 
 const themes = [
@@ -17,7 +18,7 @@ const themes = [
   { value: "system", label: "System", icon: Monitor },
 ] as const;
 
-export function WorkspaceMenu({ deck, onImport, onThemeChange }: Props) {
+export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewChange }: Props) {
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [pending, setPending] = useState<{ deck: Deck; filename: string } | null>(null);
@@ -134,6 +135,12 @@ export function WorkspaceMenu({ deck, onImport, onThemeChange }: Props) {
           <Download size={16} /><span>Import workspace</span>
         </button>
         <button className="workspace-menu-action" onClick={() => { closeMenu(); exportWorkspace(); }} disabled={!deck} aria-label="Export workspace"><Upload size={16} /><span>Export workspace</span></button>
+        <div className="workspace-menu-appearance">
+          <p className="workspace-menu-label">VIEW</p>
+          <button className="workspace-menu-action workspace-menu-toggle" role="switch" aria-label="Center preview content" aria-checked={deck?.centerPreview ?? false} disabled={!deck} onClick={() => onCenterPreviewChange(!deck?.centerPreview)}>
+            <AlignCenter size={16} /><span>Center preview</span><span className="settings-switch" aria-hidden="true" />
+          </button>
+        </div>
         <div className="workspace-menu-appearance">
           <p className="workspace-menu-label">THEME</p>
           <div className="workspace-theme-options" role="group" aria-label="Theme">

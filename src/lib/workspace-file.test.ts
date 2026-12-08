@@ -13,6 +13,7 @@ function fixture(): Deck {
     ],
     activeId: "notes",
     theme: "light",
+    centerPreview: false,
   };
 }
 
@@ -25,10 +26,26 @@ test("workspace export is readable JSON with all metadata and a trailing newline
   assert.deepEqual(JSON.parse(text), original);
 });
 
-test("workspace export and import preserve Unicode, multiline markdown, order, and all themes", () => {
+test("workspace export and import preserve Unicode, multiline markdown, order, and all settings", () => {
   for (const theme of ["dark", "light", "system"] as const) {
-    const original = { ...fixture(), theme };
-    assert.deepEqual(parseWorkspaceFile(serializeWorkspace(original)), original);
+    for (const centerPreview of [false, true]) {
+      const original = { ...fixture(), theme, centerPreview };
+      assert.deepEqual(parseWorkspaceFile(serializeWorkspace(original)), original);
+    }
+  }
+});
+
+test("legacy workspace imports default preview centering off", () => {
+  const { centerPreview: _centerPreview, ...legacy } = fixture();
+  assert.deepEqual(parseWorkspaceFile(JSON.stringify(legacy)), fixture());
+});
+
+test("workspace imports reject malformed provided preview centering settings", () => {
+  for (const centerPreview of [null, 0, 1, "true", "false", [], {}]) {
+    assert.throws(() => parseWorkspaceFile(JSON.stringify({ ...fixture(), centerPreview })), {
+      name: "Error",
+      message: /valid.*workspace/i,
+    });
   }
 });
 
@@ -42,6 +59,7 @@ test("workspace files preserve many slides and long content without truncation",
     })),
     activeId: "slide-99",
     theme: "system",
+    centerPreview: false,
   };
   const restored = parseWorkspaceFile(serializeWorkspace(original));
   assert.equal(restored.slides.length, 100);

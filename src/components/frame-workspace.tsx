@@ -225,7 +225,7 @@ export function FrameWorkspace() {
           <span className={`save-status ${saveError ? "save-error" : ""}`} role="status">
             {saveError ? "Not saved · storage unavailable" : <><Check size={13} strokeWidth={1.8} /><span>Saved on this device</span></>}
           </span>
-          <WorkspaceMenu deck={deck} onImport={importWorkspace} onThemeChange={changeTheme} />
+          <WorkspaceMenu deck={deck} onImport={importWorkspace} onThemeChange={changeTheme} onCenterPreviewChange={(centerPreview) => mutate((current) => ({ ...current, centerPreview }))} />
         </div>
       </header>
 
@@ -242,7 +242,7 @@ export function FrameWorkspace() {
           <div className="stage-content" ref={contentRef}>
             {mode === "edit" ? <div className="editor-wrap">
               <textarea ref={editorRef} className="markdown-editor" aria-label="Frame Markdown" placeholder={"# Your next big idea\n\nStart with a thought. Make it yours."} value={active?.content ?? ""} onChange={(event) => { const content = event.target.value; if (active) mutate((current) => updateSlide(current, active.id, { content })); }} spellCheck={false} style={{ fontSize: `${active?.fontSize ?? 28}px` }} />
-            </div> : hasContent || activeIndex > 0 ? <div className="preview-scroll" key={active?.id} tabIndex={0} aria-label="Frame preview"><div className="preview-content" style={{ "--slide-font-size": `${active?.fontSize ?? 28}px` } as CSSProperties}><Markdown content={active?.content ?? ""} /></div></div> : <div className="empty-canvas">
+            </div> : hasContent || activeIndex > 0 ? <div className={`preview-scroll${deck?.centerPreview ? " is-centered" : ""}`} key={active?.id} tabIndex={0} aria-label="Frame preview"><div className="preview-content" style={{ "--slide-font-size": `${active?.fontSize ?? 28}px` } as CSSProperties}><Markdown content={active?.content ?? ""} /></div></div> : <div className="empty-canvas">
               <div className="empty-symbol"><FrameMark /></div>
               <p className="empty-eyebrow">A BLANK FRAME. A FRESH START.</p>
               <h1>Give your ideas<br /><span>a little space.</span></h1>

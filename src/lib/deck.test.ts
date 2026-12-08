@@ -17,6 +17,7 @@ function fixture(): Deck {
   return {
     version: 1,
     theme: "dark",
+    centerPreview: false,
     activeId: "second",
     slides: [
       { id: "first", content: "# One", fontSize: 28 },
@@ -28,7 +29,7 @@ function fixture(): Deck {
 
 function singleSlideFixture(): Deck {
   return {
-    version: 1, theme: "dark", activeId: "only",
+    version: 1, theme: "dark", centerPreview: false, activeId: "only",
     slides: [{ id: "only", content: "Deleted frame", fontSize: 32 }],
   };
 }
@@ -38,6 +39,7 @@ test("new decks contain distinct blank slides and select the first", () => {
 
   assert.equal(deck.version, 1);
   assert.equal(deck.theme, "system");
+  assert.equal(deck.centerPreview, false);
   assert.equal(deck.slides.length, 3);
   assert.equal(new Set(deck.slides.map((slide) => slide.id)).size, 3);
   assert.equal(deck.activeId, deck.slides[0].id);
@@ -131,12 +133,13 @@ test("moving an unknown slide or keeping its current position is a no-op", () =>
   assert.equal(moveSlide(only, "only", 10), only);
 });
 
-test("moving either an active or inactive slide preserves selection, theme, and slide objects", () => {
-  const original: Deck = { ...fixture(), theme: "light" };
+test("moving either an active or inactive slide preserves selection, settings, and slide objects", () => {
+  const original: Deck = { ...fixture(), theme: "light", centerPreview: true };
   for (const id of ["first", "second"]) {
     const moved = moveSlide(original, id, 2);
     assert.equal(moved.activeId, "second");
     assert.equal(moved.theme, "light");
+    assert.equal(moved.centerPreview, true);
     assert.equal(moved.version, 1);
     for (const slide of original.slides) {
       assert.equal(moved.slides.find((candidate) => candidate.id === slide.id), slide);
@@ -191,7 +194,7 @@ test("deleting an inactive slide preserves the current selection", () => {
 
 test("deleting the only slide replaces it with a fresh selected blank", () => {
   const original: Deck = {
-    version: 1, theme: "light", activeId: "only",
+    version: 1, theme: "light", centerPreview: true, activeId: "only",
     slides: [{ id: "only", content: "Erase this", fontSize: 42 }],
   };
   const deck = removeSlide(original, "only");
@@ -202,14 +205,15 @@ test("deleting the only slide replaces it with a fresh selected blank", () => {
   assert.equal(deck.slides[0].content, "");
   assert.equal(deck.slides[0].fontSize, 28);
   assert.equal(deck.theme, "light");
+  assert.equal(deck.centerPreview, true);
 });
 
-test("undo restores the deleted slide at its position while keeping later edits and theme", () => {
+test("undo restores the deleted slide at its position while keeping later edits and settings", () => {
   const previous = fixture();
   let current = removeSlide(previous, "second");
   current = updateSlide(current, "first", { content: "Edited after deletion" });
   current = updateSlide(current, "third", { fontSize: 52 });
-  current = { ...addSlide(current), theme: "light" };
+  current = { ...addSlide(current), theme: "light", centerPreview: true };
   const addedId = current.activeId;
   const restored = restoreDeletedSlide(current, previous);
 
@@ -221,6 +225,7 @@ test("undo restores the deleted slide at its position while keeping later edits 
   ]);
   assert.equal(restored.activeId, "second");
   assert.equal(restored.theme, "light");
+  assert.equal(restored.centerPreview, true);
 });
 
 test("undo restores deleted slides at either end of the deck", () => {
@@ -365,6 +370,25 @@ test("saved decks survive a JSON roundtrip with selection, theme, and full conte
   assert.deepEqual(parseDeck(JSON.parse(JSON.stringify(original))), original);
   for (const theme of ["dark", "light", "system"] as const) {
     assert.equal(parseDeck({ ...fixture(), theme })?.theme, theme);
+  }
+});
+
+test("saved decks preserve either preview centering preference through JSON", () => {
+  for (const centerPreview of [false, true]) {
+    const original = { ...fixture(), centerPreview };
+    assert.deepEqual(parseDeck(JSON.parse(JSON.stringify(original))), original);
+  }
+});
+
+test("legacy saved decks default preview centering off without changing stored data", () => {
+  const { centerPreview: _centerPreview, ...legacy } = fixture();
+  assert.deepEqual(parseDeck(legacy), { ...legacy, centerPreview: false });
+  assert.equal("centerPreview" in legacy, false);
+});
+
+test("provided preview centering preferences must be booleans", () => {
+  for (const centerPreview of [null, undefined, 0, 1, "true", "false", [], {}]) {
+    assert.equal(parseDeck({ ...fixture(), centerPreview }), null);
   }
 });
 
