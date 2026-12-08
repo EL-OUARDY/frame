@@ -5,6 +5,7 @@ import { Check, Eye, GripVertical, LoaderCircle, Minus, PenLine, Plus, WandSpark
 import { gsap } from "gsap";
 import { Markdown } from "./markdown";
 import { WorkspaceMenu } from "./workspace-menu";
+import { WorkspaceToast, WorkspaceToasts } from "./workspace-toast";
 import { useFrameReorder } from "./use-frame-reorder";
 import { useMarkdownFormatting } from "./use-markdown-formatting";
 import { useWorkspaceLoading } from "./use-workspace-loading";
@@ -221,6 +222,7 @@ export function FrameWorkspace() {
   };
 
   return (
+    <WorkspaceToasts>
     <div className="workspace-shell" data-loading-phase={loadingPhase} aria-busy={loadingPhase !== "ready"}>
     <div className="workspace workspace-content" data-frame-layout={deck?.frameLayout ?? "bottom"} inert={loadingPhase !== "ready"} aria-hidden={loadingPhase !== "ready"}>
       <header className="app-header flex items-center justify-between">
@@ -263,8 +265,8 @@ export function FrameWorkspace() {
             {mode === "edit" ? <button className="format-markdown" aria-label="Format Markdown" title="Format Markdown" disabled={!hasContent || formatting.isFormatting} aria-busy={formatting.isFormatting} onClick={() => { setDeleted(null); void formatting.format(); }}>
                 {formatting.isFormatting ? <LoaderCircle size={15} className="file-loading" /> : <WandSparkles size={15} />}<span>Format</span>
               </button> : <span className="stage-caption">{hasContent || activeIndex > 0 ? "Preview" : "Your frame is ready when you are."}</span>}
-            <div className="flex shrink-0 items-center gap-4">
-              {mode === "preview" && <span className="stage-counter whitespace-nowrap">{number(activeIndex + 1)}<span> / </span>{number(count)}</span>}
+            <div className="stage-view-controls">
+              <span className="stage-counter whitespace-nowrap" aria-label={`Frame ${activeIndex + 1} of ${count}`}>{number(activeIndex + 1)}<span> / </span>{number(count)}</span>
               <div className="font-controls" role="group" aria-label="Text size">
                 <button aria-label="Decrease text size" title="Decrease text size" disabled={!active || active.fontSize <= MIN_FONT_SIZE} onClick={() => active && mutate((current) => updateSlide(current, active.id, { fontSize: active.fontSize - 2 }))}><Minus size={15} /></button>
                 <output aria-label="Font size">{active?.fontSize ?? 28}<span>px</span></output>
@@ -275,7 +277,7 @@ export function FrameWorkspace() {
         </section>
 
         <section className="filmstrip-region" aria-label="Your frames">
-          <div className="filmstrip-heading flex items-center justify-between"><h2>{verticalFrames ? "FRAMES" : "YOUR FRAMES"} <span>{number(count)}</span></h2><span className="filmstrip-hint">Select to switch · Drag to reorder</span></div>
+          {!verticalFrames && <div className="filmstrip-heading flex items-center justify-between"><h2>YOUR FRAMES <span>{number(count)}</span></h2><span className="filmstrip-hint">Select to switch · Drag to reorder</span></div>}
           <p className="sr-only" id="frame-reorder-help">Drag a frame or its handle to reorder. You can also focus a frame and press Alt + {verticalFrames ? "Up or Down" : "Left or Right"}. Press Escape to cancel a drag.</p>
           <div className="sr-only" role="status" aria-live="polite">{reorderMessage}</div>
           <div className={`filmstrip${reorder.drag ? " is-reordering" : ""}`} ref={stripRef} onPointerMove={reorder.onPointerMove} onPointerUp={reorder.onPointerUp} onPointerCancel={reorder.onPointerCancel} onLostPointerCapture={reorder.onLostPointerCapture} onClickCapture={reorder.onClickCapture}>
@@ -293,10 +295,11 @@ export function FrameWorkspace() {
       </main>
 
       <footer className="app-footer flex items-center justify-between"><span>Markdown workspace<span className="footer-dot">.</span></span><span className="keyboard-hint"><kbd>ctrl / ⌘</kbd><kbd>↵</kbd><span>to {mode === "edit" ? "preview" : "edit"}</span><i /><kbd>{verticalFrames ? "↑" : "←"}</kbd><kbd>{verticalFrames ? "↓" : "→"}</kbd><span>to navigate</span></span></footer>
-      {deleted ? <div className="undo-toast" role="status"><span>{deleted.label}</span><button onClick={undoDelete}>Undo</button><button aria-label="Dismiss notification" onClick={() => setDeleted(null)}><X size={14} /></button></div>
-        : !formatting.isFormatting && formatting.feedback.message && <div className={`undo-toast${formatting.feedback.error ? " is-error" : ""}`} role="status"><span>{formatting.feedback.message}</span>{formatting.canUndo && <button aria-label="Undo formatting" onClick={formatting.undo}>Undo</button>}<button aria-label="Dismiss notification" onClick={formatting.dismissFeedback}><X size={14} /></button></div>}
+      {deleted ? <WorkspaceToast className="undo-toast"><span>{deleted.label}</span><button onClick={undoDelete}>Undo</button><button aria-label="Dismiss notification" onClick={() => setDeleted(null)}><X size={14} /></button></WorkspaceToast>
+        : !formatting.isFormatting && formatting.feedback.message && <WorkspaceToast className={`undo-toast${formatting.feedback.error ? " is-error" : ""}`}><span>{formatting.feedback.message}</span>{formatting.canUndo && <button aria-label="Undo formatting" onClick={formatting.undo}>Undo</button>}<button aria-label="Dismiss notification" onClick={formatting.dismissFeedback}><X size={14} /></button></WorkspaceToast>}
     </div>
     {loadingPhase !== "ready" && <div className="workspace-loader" role="status"><span className="sr-only">Loading workspace</span><div className="loader-mark"><FrameMark loading /></div></div>}
     </div>
+    </WorkspaceToasts>
   );
 }

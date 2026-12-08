@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { AlignCenter, Download, FileJson, LoaderCircle, Monitor, Moon, PanelBottom, PanelLeft, Settings2, Sun, Upload, X } from "lucide-react";
 import type { Deck, FrameLayout, Theme } from "@/lib/deck";
 import { parseWorkspaceFile, serializeWorkspace } from "@/lib/workspace-file";
+import { WorkspaceToast } from "./workspace-toast";
 
 type Props = {
   deck: Deck | null;
@@ -162,9 +163,9 @@ export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewCh
       </div>}
       <input ref={fileInputRef} type="file" accept=".json,application/json" hidden aria-label="Workspace JSON file" onChange={readWorkspace} />
 
-      {feedback && !pending && <div className={`file-feedback${feedback.error ? " is-error" : ""}`} role={feedback.error ? "alert" : "status"}>
+      {feedback && !pending && <WorkspaceToast className={`file-feedback${feedback.error ? " is-error" : ""}`} role={feedback.error ? "alert" : "status"}>
         <span>{feedback.text}</span><button aria-label="Dismiss workspace notification" onClick={() => setFeedback(null)}><X size={14} /></button>
-      </div>}
+      </WorkspaceToast>}
 
       <dialog ref={dialogRef} className="workspace-import-dialog" aria-labelledby={titleId} aria-describedby={descriptionId} onCancel={() => setPending(null)} onClose={() => setPending(null)}>
         {pending && <>
