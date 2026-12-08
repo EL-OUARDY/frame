@@ -94,9 +94,9 @@ export function WorkspaceFiles({ deck, onImport }: Props) {
     <div className="workspace-files">
       <div className="workspace-file-actions" role="group" aria-label="Workspace files">
         <button className="file-action" onClick={() => fileInputRef.current?.click()} disabled={!deck || reading} aria-label="Import workspace" title="Import workspace">
-          {reading ? <LoaderCircle className="file-loading" size={16} /> : <Upload size={16} />}<span>Import</span>
+          {reading ? <LoaderCircle className="file-loading" size={16} /> : <Download size={16} />}<span>Import</span>
         </button>
-        <button className="file-action" onClick={exportWorkspace} disabled={!deck} aria-label="Export workspace" title="Export workspace"><Download size={16} /><span>Export</span></button>
+        <button className="file-action" onClick={exportWorkspace} disabled={!deck} aria-label="Export workspace" title="Export workspace"><Upload size={16} /><span>Export</span></button>
       </div>
       <input ref={fileInputRef} type="file" accept=".json,application/json" hidden aria-label="Workspace JSON file" onChange={readWorkspace} />
 
@@ -106,11 +106,11 @@ export function WorkspaceFiles({ deck, onImport }: Props) {
 
       <dialog ref={dialogRef} className="workspace-import-dialog" aria-labelledby={titleId} aria-describedby={descriptionId} onCancel={() => setPending(null)} onClose={() => setPending(null)}>
         {pending && <>
-          <div className="import-dialog-heading"><div className="import-dialog-icon"><Upload size={21} /></div><button className="dialog-close" aria-label="Cancel workspace import" onClick={() => setPending(null)}><X size={18} /></button></div>
+          <div className="import-dialog-heading"><div className="import-dialog-icon"><Download size={21} /></div><button className="dialog-close" aria-label="Cancel workspace import" onClick={() => setPending(null)}><X size={18} /></button></div>
           <h2 id={titleId}>Import workspace?</h2>
           <p id={descriptionId}>This will replace the {deck?.slides.length ?? 0} {(deck?.slides.length ?? 0) === 1 ? "frame" : "frames"} in your current workspace.</p>
           <div className="import-file-summary"><FileJson size={25} /><div><strong>{pending.filename}</strong><span>{pending.deck.slides.length} {pending.deck.slides.length === 1 ? "frame" : "frames"} <b>·</b> {pending.deck.theme === "system" ? "System" : pending.deck.theme === "dark" ? "Dark" : "Light"} theme</span></div></div>
-          <button className="import-backup" onClick={exportWorkspace}><Download size={14} />Export current workspace first</button>
+          <button className="import-backup" onClick={exportWorkspace}><Upload size={14} />Export current workspace first</button>
           {feedback && <div className={`import-dialog-feedback${feedback.error ? " is-error" : ""}`} role={feedback.error ? "alert" : "status"}>{feedback.text}</div>}
           <div className="import-dialog-actions"><button className="dialog-cancel" onClick={() => setPending(null)} autoFocus>Cancel</button><button className="dialog-confirm" onClick={confirmImport}>Import workspace</button></div>
         </>}
