@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Check, ChevronDown, Eye, Minus, Monitor, Moon, Palette, PenLine, Plus, Sun, X } from "lucide-react";
 import { gsap } from "gsap";
 import { Markdown } from "./markdown";
+import { WorkspaceFiles } from "./workspace-files";
 import {
   addSlide, createDeck, initialSlideCount, MAX_FONT_SIZE, MIN_FONT_SIZE,
   parseDeck, removeSlide, restoreDeletedSlide, selectSlide, STORAGE_KEY, updateSlide,
@@ -118,6 +119,7 @@ export function FrameWorkspace() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || (event.target as HTMLElement).closest("dialog")) return;
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
         setMode((current) => current === "edit" ? "preview" : "edit");
@@ -141,6 +143,14 @@ export function FrameWorkspace() {
   }, [mode, deck, activeIndex, selectFrame, themeOpen]);
 
   const changeTheme = (theme: Theme) => { mutate((current) => ({ ...current, theme })); setThemeOpen(false); };
+  const importWorkspace = (next: Deck) => {
+    const index = next.slides.findIndex((slide) => slide.id === next.activeId);
+    setDeleted(null);
+    setThemeOpen(false);
+    focusSelectedRef.current = false;
+    setDeck(next);
+    setMode(index > 0 && !next.slides[index].content.trim() ? "edit" : "preview");
+  };
   const addFrame = () => { mutate(addSlide); setMode("edit"); };
   const deleteFrame = (id: string, index: number) => {
     if (!deck) return;
@@ -166,6 +176,7 @@ export function FrameWorkspace() {
           <span className={`save-status ${saveError ? "save-error" : ""}`} role="status">
             {saveError ? "Not saved · storage unavailable" : <><Check size={13} strokeWidth={1.8} /><span>Saved on this device</span></>}
           </span>
+          <WorkspaceFiles deck={deck} onImport={importWorkspace} />
           <div className="theme-control" ref={themeRef}>
             <button className={`theme-trigger ${themeOpen ? "is-open" : ""}`} onClick={() => setThemeOpen(!themeOpen)} aria-label="Change theme" aria-expanded={themeOpen} aria-controls="theme-options" title="Change theme">
               <Palette size={17} /><span className="theme-trigger-label">Theme</span><ChevronDown size={12} />
