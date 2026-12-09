@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
-import { AlignCenter, Download, FileJson, LoaderCircle, Minus, Monitor, Moon, PanelBottom, PanelLeft, Plus, Settings2, Sun, Upload, X } from "lucide-react";
+import { AlignVerticalJustifyCenter, Download, FileJson, LoaderCircle, Minus, Monitor, Moon, PanelBottom, PanelLeft, Plus, Settings2, Sun, Upload, X } from "lucide-react";
 import { DEFAULT_FONT_SIZE, DEFAULT_FRAME_LAYOUT, MAX_FONT_SIZE, MIN_FONT_SIZE, type Deck, type FrameLayout, type Theme } from "@/lib/deck";
 import { parseWorkspaceFile, serializeWorkspace } from "@/lib/workspace-file";
 import { WorkspaceToast } from "./workspace-toast";
@@ -148,8 +148,8 @@ export function WorkspaceMenu({ deck, onImport, onThemeChange, onCenterPreviewCh
         </div>
         <div className="workspace-menu-appearance">
           <p className="workspace-menu-label">VIEW</p>
-          <button className="workspace-menu-action workspace-menu-toggle" role="switch" aria-label="Center preview content" aria-checked={deck?.centerPreview ?? false} disabled={!deck} onClick={() => onCenterPreviewChange(!deck?.centerPreview)}>
-            <AlignCenter size={16} /><span>Center preview</span><span className="settings-switch" aria-hidden="true" />
+          <button className="workspace-menu-action workspace-menu-toggle" role="switch" aria-label="Center preview vertically" aria-checked={deck?.centerPreview ?? false} disabled={!deck} onClick={() => onCenterPreviewChange(!deck?.centerPreview)}>
+            <AlignVerticalJustifyCenter size={16} /><span>Center vertically</span><span className="settings-switch" aria-hidden="true" />
           </button>
         </div>
         <div className="workspace-menu-appearance">

@@ -180,9 +180,7 @@ button:disabled { cursor: default; opacity: .4; }
 .preview-content { width: 100%; min-width: 0; text-align: left; font-size: var(--slide-font-size, 28px); }
 .preview-scroll.is-centered { display: flex; flex-direction: column; }
 /* Auto margins center short content and collapse when it needs to scroll. */
-.preview-scroll.is-centered .preview-content { flex: none; margin-block: auto; text-align: center; }
-.preview-scroll.is-centered .markdown-body > :is(ul, ol, blockquote, table, hr), .preview-scroll.is-centered .markdown-body img { margin-inline: auto; }
-.preview-scroll.is-centered .markdown-body > :is(ul, ol) { width: fit-content; }
+.preview-scroll.is-centered .preview-content { flex: none; margin-block: auto; }
 .markdown-body { overflow-wrap: anywhere; line-height: 1.65; }
 .markdown-body > :first-child { margin-top: 0; }
 .markdown-body > :last-child { margin-bottom: 0; }
